@@ -1,0 +1,113 @@
+{
+  "gates": {
+    "standard": {
+      "idle": 12,
+      "active": 220,
+      "nodes": 400
+    },
+    "hard": {
+      "idle": 1,
+      "active": 25,
+      "nodes": 145
+    },
+    "extreme": {
+      "idle": 0,
+      "active": 18,
+      "nodes": 125
+    }
+  },
+  "verdicts": [
+    {
+      "name": "node tree (600 stops, 12 routes)",
+      "nodes": 1574,
+      "idle": 0,
+      "active": {
+        "pan": 3,
+        "route filter": 36,
+        "hover + select": 2,
+        "theme": 1,
+        "level change": 9707
+      },
+      "note": "one node per stop and per line segment, 36 group nodes, world and background",
+      "gates": {
+        "standard": {
+          "nodes": false,
+          "idle": true,
+          "active": {
+            "pan": true,
+            "route filter": true,
+            "hover + select": true,
+            "theme": true,
+            "level change": false
+          }
+        },
+        "hard": {
+          "nodes": false,
+          "idle": true,
+          "active": {
+            "pan": true,
+            "route filter": false,
+            "hover + select": true,
+            "theme": true,
+            "level change": false
+          }
+        },
+        "extreme": {
+          "nodes": false,
+          "idle": true,
+          "active": {
+            "pan": true,
+            "route filter": false,
+            "hover + select": true,
+            "theme": true,
+            "level change": false
+          }
+        }
+      }
+    },
+    {
+      "name": "cooked tiles (600 stops, 12 routes)",
+      "nodes": 11,
+      "idle": 0,
+      "active": {
+        "pan": 3,
+        "pan across a tile edge": 24,
+        "route filter": 19,
+        "theme": 19
+      },
+      "note": "one image node per tile on screen; theme and route filter re-upload those tiles with a new palette",
+      "gates": {
+        "standard": {
+          "nodes": true,
+          "idle": true,
+          "active": {
+            "pan": true,
+            "pan across a tile edge": true,
+            "route filter": true,
+            "theme": true
+          }
+        },
+        "hard": {
+          "nodes": true,
+          "idle": true,
+          "active": {
+            "pan": true,
+            "pan across a tile edge": true,
+            "route filter": true,
+            "theme": true
+          }
+        },
+        "extreme": {
+          "nodes": true,
+          "idle": true,
+          "active": {
+            "pan": true,
+            "pan across a tile edge": false,
+            "route filter": false,
+            "theme": false
+          }
+        }
+      }
+    }
+  ]
+}

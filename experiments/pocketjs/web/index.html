@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>stagemap on PocketJS's core</title>
+<style>
+  html { color-scheme: light dark; font: 14px/1.4 system-ui, sans-serif }
+  body { margin: 24px; max-width: 980px }
+  canvas { width: 960px; height: 544px; max-width: 100%; image-rendering: pixelated; display: block; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); outline: none }
+  kbd { font: 12px ui-monospace, monospace; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 3px; padding: 0 4px }
+  #status { font: 12px ui-monospace, monospace; white-space: pre-wrap; margin: 8px 0 }
+  p { margin: 8px 0 }
+</style>
+<h1 style="font-size:18px">The demo style, drawn by PocketJS's Rust core (WebAssembly), 480×272</h1>
+<canvas id="screen" width="480" height="272" tabindex="0"></canvas>
+<div id="status">loading PocketJS…</div>
+<p>
+  Click the map, then: <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> pan · <kbd>W</kbd>/<kbd>Q</kbd> zoom in/out ·
+  <kbd>S</kbd> next route · <kbd>T</kbd> theme · <kbd>X</kbd> select the stop under the centre.
+  <button id="replay">Replay the recorded tape</button> <button id="save">Save my session as a tape</button>
+</p>
+<p>Every frame is <code>model = update(model, buttons)</code>, then one fixed step of the core. The keys you hold are the only input, so what you do here is a tape.</p>
+<script type="module" src="./page.ts"></script>

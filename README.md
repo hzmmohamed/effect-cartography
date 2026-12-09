@@ -13,6 +13,7 @@ packages/maplibre-native  @stagemap/maplibre-native: Runtime.MapLike over maplib
 packages/pick    @stagemap/pick: PickService ("what is under the pointer"): MapLibre, pick tiles in a worker, server index
 apps/demo        Vite site: side-by-side comparison, composition, type safety, benchmarks
 experiments      research spikes and the per-interaction profiler (see docs/ideas.md)
+                 experiments/pocketjs: the demo style on PocketJS's core (see docs/pocketjs.md)
 ```
 
 ## Run it
@@ -302,6 +303,22 @@ with spikes in `experiments/`. In short (headless Chromium, software WebGL,
   the cost of fewer labels between integer zooms (`experiments/labels`).
 - The label numbers above this section were taken with `fadeDuration: 0`, which
   makes MapLibre place every label again on every frame.
+
+## A handheld as a target
+
+`docs/pocketjs.md` asks what [PocketJS](https://github.com/pocket-nexus/pocketjs)
+(a Rust UI core for the PSP and other small devices, also built to WebAssembly)
+offers stagemap, with toys in `experiments/pocketjs/` that run the demo style
+on PocketJS's own core. In short:
+
+- Static, feature, status and state tiers have a home in PocketJS's baked style
+  table and node tree. Zoom does not: sizes are up to 62% off between levels.
+- A six-second map session is a 158-byte tape of button masks. It replays to
+  the same 360 frames in Node and in Chromium, and a fork diverges at the frame
+  it was cut.
+- One node per feature is over a handheld's budget at 600 stops. The same map
+  cooked into indexed tiles takes 11 nodes and 0.9 MB for z10–15, and a theme
+  switch or route filter is a 1 KB palette.
 
 ## Limits of the POC
 
