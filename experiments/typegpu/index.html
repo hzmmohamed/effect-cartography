@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>stagemap spike: the stop layer through TypeGPU</title>
+<style>
+  html, body { margin: 0 }
+  #wrap { position: relative; width: 1200px; height: 800px }
+  #map { width: 1200px; height: 800px }
+  /* the WebGPU overlay: above MapLibre's canvas, never in the way of the pointer */
+  #overlay { position: absolute; inset: 0; width: 1200px; height: 800px; pointer-events: none }
+</style>
+<div id="wrap"><div id="map"></div><canvas id="overlay"></canvas></div>
+<script type="module" src="./page.ts"></script>
