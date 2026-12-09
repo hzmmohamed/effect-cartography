@@ -57,6 +57,8 @@ interface Driver {
   /** Resolves when the GPU has finished what was submitted (WebGPU only; WebGL has no such signal). */
   flushed(): Promise<void>
   drawn(): Promise<number>
+  /** One frame drawn and finished on the GPU, outside requestAnimationFrame: what a frame costs below the 16.7 ms floor. */
+  frame(): Promise<number>
   info: Record<string, unknown>
 }
 
@@ -74,6 +76,7 @@ const webgpuDriver = async (): Promise<Driver> => {
   const root = tgpu.initFromDevice({ device })
   const renderer = WebGpu.make(root, toTexture ? { texture: { width: 1, height: 1 } } : { canvas: overlay }, program, bridge, palettes.light)
   let counting: ((pixels: number) => void) | undefined
+  let last: [ArrayLike<number>, number, number, number, number] | undefined
   /** Texture target: read the frame back, show it in the overlay, count what was drawn. */
   const readBack = async () => {
     const { width, height, data } = await renderer.readPixels()
@@ -103,7 +106,8 @@ const webgpuDriver = async (): Promise<Driver> => {
         overlay.width = canvas.width
         overlay.height = canvas.height
       }
-      renderer.draw(args.defaultProjectionData.mainMatrix as unknown as ArrayLike<number>, map.getZoom(), canvas.clientWidth, canvas.clientHeight, canvas.width / canvas.clientWidth)
+      last = [args.defaultProjectionData.mainMatrix as unknown as ArrayLike<number>, map.getZoom(), canvas.clientWidth, canvas.clientHeight, canvas.width / canvas.clientWidth]
+      renderer.draw(...last)
       if (counting && !toTexture) {
         // the WebGPU canvas holds this frame until the task ends: copy it out now
         const copy = new OffscreenCanvas(overlay.width, overlay.height).getContext("2d")!
@@ -123,6 +127,9 @@ const webgpuDriver = async (): Promise<Driver> => {
       backend: toTexture ? "webgpu, to a texture" : "webgpu, overlay canvas",
       adapter: { vendor: info.vendor, architecture: info.architecture, device: info.device, description: info.description, isFallbackAdapter: (info as any).isFallbackAdapter },
       preferredCanvasFormat: gpu.getPreferredCanvasFormat(),
+      // the overlay's backing store has to follow MapLibre's: CSS pixels × devicePixelRatio
+      devicePixelRatio,
+      mapCanvas: [map.getCanvas().width, map.getCanvas().height],
       shaderBytes: renderer.wgsl.length
     },
     load: () => renderer.load(bridge.toColumns(net.stops)),
@@ -133,6 +140,12 @@ const webgpuDriver = async (): Promise<Driver> => {
     },
     select: (id, on) => renderer.setStatus(id, StopStatus.name, on ? "Selected" : "Idle"),
     flushed: () => renderer.flushed(),
+    frame: async () => {
+      const t0 = performance.now()
+      renderer.draw(...last!)
+      await renderer.flushed()
+      return performance.now() - t0
+    },
     drawn: () =>
       toTexture ? readBack() : new Promise<number>((resolve) => {
         counting = resolve
@@ -166,6 +179,14 @@ const tglDriver = (): Driver => {
     },
     select: (id, on) => renderer!.setStatus(id, StopStatus.name, on ? "Selected" : "Idle"),
     flushed: () => Promise.resolve(),
+    frame: async () => {
+      const gl = map.getCanvas().getContext("webgl2")!
+      const t0 = performance.now()
+      map.redraw()
+      // Reading a pixel waits for the GPU (Chrome's `gl.finish()` does not). Includes MapLibre's own frame, a background here.
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+      return performance.now() - t0
+    },
     drawn: () =>
       new Promise<number>((resolve) => {
         probe = (gl) => {
@@ -267,6 +288,12 @@ const scenarios: Record<string, () => Promise<unknown>> = {
       prev = now
     }
     return { gaps }
+  },
+  /** 30 frames, each timed until the GPU has finished it. */
+  frameCost: async () => {
+    const frameMs: Array<number> = []
+    for (let i = 0; i < 30; i++) frameMs.push(await driver.frame())
+    return { frameMs }
   },
   /** The picture the visual check compares (as in gpu-tiers): one selected stop, dark theme, z13. */
   pose: async () => {

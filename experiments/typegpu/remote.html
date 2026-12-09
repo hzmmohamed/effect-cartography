@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TypeGPU spike on real hardware</title>
+<style>
+  :root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif; }
+  body { margin: 16px; }
+  button { font: inherit; padding: 8px 16px; cursor: pointer; }
+  #status { margin: 8px 0; font-variant-numeric: tabular-nums; }
+  #gpu { white-space: pre-wrap; font-size: 13px; }
+  table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin: 12px 0; }
+  th, td { padding: 4px 10px; border-bottom: 1px solid #8884; text-align: right; }
+  th:first-child, td:first-child, td:nth-child(2), td:nth-child(3) { text-align: left; }
+  iframe { width: 1220px; height: 820px; border: 1px solid #8886; display: block; }
+</style>
+<h1>The stop layer through TypeGPU, on this machine's GPU</h1>
+<p>Runs the same layer five ways at 50k and 200k stops: MapLibre, the hand-written GLSL shader (with and without instancing),
+TypeGPU's GLSL in a MapLibre custom layer, and TypeGPU on WebGPU in an overlay canvas; then the style evaluation as a compute pass against JavaScript.
+Keep this tab in front and the window visible until it says <b>Done</b> (about five minutes): background tabs are throttled.</p>
+<p><button id="go">Run</button></p>
+<div id="gpu">Checking the GPU…</div>
+<div id="status">Not started.</div>
+<table id="out"><thead><tr><th>stops</th><th>mode</th><th>scenario</th><th>median ms</th><th>max ms</th><th>n</th><th>long tasks</th><th>longest task ms</th></tr></thead><tbody></tbody></table>
+<iframe id="frame"></iframe>
+<script type="module" src="./remote.ts"></script>

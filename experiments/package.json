@@ -15,7 +15,11 @@
     "pocketjs:tape:assert": "node pocketjs/tape/run.ts --assert",
     "pocketjs:cook": "node pocketjs/cook/run.ts",
     "pocketjs:web": "node pocketjs/web/run.ts",
-    "pocketjs:budget": "node pocketjs/budget.ts"
+    "pocketjs:budget": "node pocketjs/budget.ts",
+    "typegpu:dump": "node --import ./typegpu/preload.mjs typegpu/dump.ts --write",
+    "typegpu:check": "node typegpu/run.ts",
+    "typegpu:check-remote": "node typegpu/check-remote.ts",
+    "typegpu:serve": "node typegpu/serve-remote.ts"
   },
   "dependencies": {
     "@stagemap/pick": "workspace:*",

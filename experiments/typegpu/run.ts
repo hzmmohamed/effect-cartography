@@ -1,7 +1,7 @@
 /**
  * Headless check of the TypeGPU spike (software rendering, so correctness, not speed):
  *
- *   node typegpu/run.ts [--n 5000] [--modes tgl,webgpu]
+ *   node typegpu/run.ts [--n 5000] [--modes tgl,webgpu] [--out results.json]
  *
  * For each mode: does it start, does it draw pixels, how long do the scenarios
  * take, does the compute pass agree with `Evaluate`, and does the picture match
@@ -115,7 +115,7 @@ try {
     await page.close()
   }
   for (const [id, b64] of shots) writeFileSync(new URL(`./shot-${id}.png`, import.meta.url), Buffer.from(b64, "base64"))
-  writeFileSync(new URL("./results.json", import.meta.url), JSON.stringify({ renderer: "SwiftShader (software WebGL and WebGPU)", stops: n, report, visual, rows }, null, 2))
+  writeFileSync(new URL(`./${arg("out", "results.json")}`, import.meta.url), JSON.stringify({ renderer: "SwiftShader (software WebGL and WebGPU)", stops: n, report, visual, rows }, null, 2))
 } finally {
   await session.close()
 }
