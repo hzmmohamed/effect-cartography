@@ -2,6 +2,8 @@
   "node": "v24.22.3",
   "args": {
     "counts": [
+      600,
+      10000,
       50000
     ],
     "zooms": [
@@ -15,6 +17,1122 @@
     "budget": 64
   },
   "q1": [
+    {
+      "stops": 600,
+      "z": 12,
+      "tiles": 9,
+      "elementsPerTile": 152,
+      "slots": 47,
+      "classes": 12,
+      "cookedEntries": 70,
+      "drawnPixels": [
+        122407,
+        10426,
+        11085,
+        10403,
+        9078,
+        10984,
+        10973,
+        11381,
+        11172,
+        9931,
+        10097,
+        10758,
+        11537
+      ],
+      "wrongPixels": {
+        "A": {
+          "worst": 674,
+          "total": 5418,
+          "perState": [
+            0,
+            559,
+            607,
+            352,
+            440,
+            619,
+            564,
+            674,
+            360,
+            252,
+            246,
+            340,
+            405
+          ]
+        },
+        "B": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "B0": {
+          "worst": 1377,
+          "total": 1377,
+          "perState": [
+            1377,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "E": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C4": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "D4": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C8": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "D8": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "patch": {
+        "pixelsPerTile": 545,
+        "shareOfDrawn": 0.04,
+        "maxStacksPerTile": 605
+      },
+      "classPlanesPerTile": 8.3,
+      "stacks": {
+        "depth4": {
+          "global": 807,
+          "maxPerTile": 674,
+          "longest": 4,
+          "truncatedPixels": 0,
+          "minimalGlobal": 807,
+          "minimalMaxPerTile": 674
+        },
+        "depth8": {
+          "global": 807,
+          "maxPerTile": 674,
+          "longest": 4,
+          "truncatedPixels": 0,
+          "minimalGlobal": 807,
+          "minimalMaxPerTile": 674
+        }
+      },
+      "bytesPerTileKB": {
+        "A": {
+          "packbits": 12.6,
+          "gzip": 5
+        },
+        "B": {
+          "packbits": 135.9,
+          "gzip": 16.5
+        },
+        "B0": {
+          "packbits": 41.3,
+          "gzip": 6.9
+        },
+        "E": {
+          "packbits": 18.3,
+          "gzip": 6.2
+        },
+        "D4": {
+          "packbits": 20.1,
+          "gzip": 5.8
+        },
+        "C4 (pick wire format)": {
+          "packbits": null,
+          "gzip": 5.8
+        },
+        "D8": {
+          "packbits": 20.1,
+          "gzip": 5.8
+        },
+        "C8 (pick wire format)": {
+          "packbits": null,
+          "gzip": 5.8
+        }
+      },
+      "costMs9Tiles": {
+        "rerender": {
+          "route": 3.29,
+          "theme": 8.66
+        },
+        "A": {
+          "paletteRoute": 0.02,
+          "paletteTheme": 0.07,
+          "expand": 2.69
+        },
+        "E": {
+          "paletteRoute": 0.01,
+          "expand": 2.62
+        },
+        "B": {
+          "compose": 1.51
+        },
+        "B0": {
+          "compose": 0.84
+        },
+        "C4": {
+          "compose": 8.46
+        },
+        "D4": {
+          "paletteRoute": 0.05,
+          "paletteTheme": 0.05,
+          "expand": 2.47
+        },
+        "C8": {
+          "compose": 8.91
+        },
+        "D8": {
+          "paletteRoute": 0.07,
+          "paletteTheme": 0.05,
+          "expand": 2.87
+        }
+      },
+      "makeMs9Tiles": {
+        "A": 7.22,
+        "B": 30.12,
+        "C4": 64.62,
+        "C8": 52.33
+      }
+    },
+    {
+      "stops": 600,
+      "z": 14,
+      "tiles": 9,
+      "elementsPerTile": 60,
+      "slots": 47,
+      "classes": 12,
+      "cookedEntries": 70,
+      "drawnPixels": [
+        197981,
+        15261,
+        17470,
+        18775,
+        15347,
+        20079,
+        16324,
+        15504,
+        17503,
+        17399,
+        16937,
+        19592,
+        16090
+      ],
+      "wrongPixels": {
+        "A": {
+          "worst": 1091,
+          "total": 8300,
+          "perState": [
+            0,
+            871,
+            704,
+            841,
+            659,
+            744,
+            670,
+            1091,
+            600,
+            580,
+            543,
+            497,
+            500
+          ]
+        },
+        "B": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "B0": {
+          "worst": 2097,
+          "total": 2097,
+          "perState": [
+            2097,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "E": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C4": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "D4": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C8": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "D8": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "patch": {
+        "pixelsPerTile": 889,
+        "shareOfDrawn": 0.04,
+        "maxStacksPerTile": 239
+      },
+      "classPlanesPerTile": 10.7,
+      "stacks": {
+        "depth4": {
+          "global": 487,
+          "maxPerTile": 290,
+          "longest": 4,
+          "truncatedPixels": 0,
+          "minimalGlobal": 487,
+          "minimalMaxPerTile": 290
+        },
+        "depth8": {
+          "global": 487,
+          "maxPerTile": 290,
+          "longest": 4,
+          "truncatedPixels": 0,
+          "minimalGlobal": 487,
+          "minimalMaxPerTile": 290
+        }
+      },
+      "bytesPerTileKB": {
+        "A": {
+          "packbits": 13.2,
+          "gzip": 4.7
+        },
+        "B": {
+          "packbits": 181.6,
+          "gzip": 17.1
+        },
+        "B0": {
+          "packbits": 51.3,
+          "gzip": 7.1
+        },
+        "E": {
+          "packbits": 18,
+          "gzip": 5.7
+        },
+        "D4": {
+          "packbits": 22.4,
+          "gzip": 5.4
+        },
+        "C4 (pick wire format)": {
+          "packbits": null,
+          "gzip": 5.2
+        },
+        "D8": {
+          "packbits": 22.4,
+          "gzip": 5.4
+        },
+        "C8 (pick wire format)": {
+          "packbits": null,
+          "gzip": 5.2
+        }
+      },
+      "costMs9Tiles": {
+        "rerender": {
+          "route": 5.03,
+          "theme": 19.06
+        },
+        "A": {
+          "paletteRoute": 0.02,
+          "paletteTheme": 0.05,
+          "expand": 4.15
+        },
+        "E": {
+          "paletteRoute": 0.03,
+          "expand": 3.43
+        },
+        "B": {
+          "compose": 2.18
+        },
+        "B0": {
+          "compose": 0.92
+        },
+        "C4": {
+          "compose": 9.92
+        },
+        "D4": {
+          "paletteRoute": 0.04,
+          "paletteTheme": 0.05,
+          "expand": 3.77
+        },
+        "C8": {
+          "compose": 10.52
+        },
+        "D8": {
+          "paletteRoute": 0.04,
+          "paletteTheme": 0.04,
+          "expand": 3.46
+        }
+      },
+      "makeMs9Tiles": {
+        "A": 14.54,
+        "B": 47.07,
+        "C4": 59.19,
+        "C8": 59.43
+      }
+    },
+    {
+      "stops": 10000,
+      "z": 12,
+      "tiles": 9,
+      "elementsPerTile": 2264,
+      "slots": 48,
+      "classes": 12,
+      "cookedEntries": 72,
+      "drawnPixels": [
+        198536,
+        17914,
+        18753,
+        17099,
+        16471,
+        18128,
+        19266,
+        18827,
+        18593,
+        17394,
+        16573,
+        17208,
+        18608
+      ],
+      "wrongPixels": {
+        "A": {
+          "worst": 4011,
+          "total": 16298,
+          "perState": [
+            0,
+            2627,
+            1956,
+            1436,
+            1329,
+            4011,
+            1394,
+            1201,
+            755,
+            511,
+            481,
+            471,
+            126
+          ]
+        },
+        "B": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "B0": {
+          "worst": 451,
+          "total": 451,
+          "perState": [
+            451,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "E": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C4": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "D4": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C8": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "D8": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "patch": {
+        "pixelsPerTile": 1599,
+        "shareOfDrawn": 0.072,
+        "maxStacksPerTile": 1220
+      },
+      "classPlanesPerTile": 8.7,
+      "stacks": {
+        "depth4": {
+          "global": 1500,
+          "maxPerTile": 1293,
+          "longest": 4,
+          "truncatedPixels": 0,
+          "minimalGlobal": 1500,
+          "minimalMaxPerTile": 1293
+        },
+        "depth8": {
+          "global": 1500,
+          "maxPerTile": 1293,
+          "longest": 4,
+          "truncatedPixels": 0,
+          "minimalGlobal": 1500,
+          "minimalMaxPerTile": 1293
+        }
+      },
+      "bytesPerTileKB": {
+        "A": {
+          "packbits": 20.4,
+          "gzip": 9.4
+        },
+        "B": {
+          "packbits": 169.3,
+          "gzip": 36.1
+        },
+        "B0": {
+          "packbits": 51.6,
+          "gzip": 12.2
+        },
+        "E": {
+          "packbits": 28.5,
+          "gzip": 12
+        },
+        "D4": {
+          "packbits": 31,
+          "gzip": 11.3
+        },
+        "C4 (pick wire format)": {
+          "packbits": null,
+          "gzip": 11.5
+        },
+        "D8": {
+          "packbits": 31,
+          "gzip": 11.3
+        },
+        "C8 (pick wire format)": {
+          "packbits": null,
+          "gzip": 11.5
+        }
+      },
+      "costMs9Tiles": {
+        "rerender": {
+          "route": 4.37,
+          "theme": 18.67
+        },
+        "A": {
+          "paletteRoute": 0.02,
+          "paletteTheme": 0.06,
+          "expand": 2.91
+        },
+        "E": {
+          "paletteRoute": 0.03,
+          "expand": 3.38
+        },
+        "B": {
+          "compose": 1.69
+        },
+        "B0": {
+          "compose": 1.57
+        },
+        "C4": {
+          "compose": 12.11
+        },
+        "D4": {
+          "paletteRoute": 0.08,
+          "paletteTheme": 0.09,
+          "expand": 2.55
+        },
+        "C8": {
+          "compose": 9.73
+        },
+        "D8": {
+          "paletteRoute": 0.05,
+          "paletteTheme": 0.05,
+          "expand": 2.7
+        }
+      },
+      "makeMs9Tiles": {
+        "A": 14.25,
+        "B": 53.31,
+        "C4": 85.18,
+        "C8": 100.22
+      }
+    },
+    {
+      "stops": 10000,
+      "z": 14,
+      "tiles": 9,
+      "elementsPerTile": 676,
+      "slots": 48,
+      "classes": 12,
+      "cookedEntries": 72,
+      "drawnPixels": [
+        332260,
+        28187,
+        30127,
+        26594,
+        28715,
+        33297,
+        29146,
+        26322,
+        33892,
+        31880,
+        28698,
+        31952,
+        30372
+      ],
+      "wrongPixels": {
+        "A": {
+          "worst": 4203,
+          "total": 26922,
+          "perState": [
+            0,
+            4203,
+            2521,
+            2601,
+            2047,
+            3651,
+            2788,
+            1520,
+            1500,
+            1414,
+            1605,
+            1884,
+            1188
+          ]
+        },
+        "B": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "B0": {
+          "worst": 6072,
+          "total": 6072,
+          "perState": [
+            6072,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "E": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C4": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "D4": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C8": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "D8": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "patch": {
+        "pixelsPerTile": 2877,
+        "shareOfDrawn": 0.078,
+        "maxStacksPerTile": 808
+      },
+      "classPlanesPerTile": 10,
+      "stacks": {
+        "depth4": {
+          "global": 1414,
+          "maxPerTile": 875,
+          "longest": 3,
+          "truncatedPixels": 0,
+          "minimalGlobal": 1414,
+          "minimalMaxPerTile": 875
+        },
+        "depth8": {
+          "global": 1414,
+          "maxPerTile": 875,
+          "longest": 3,
+          "truncatedPixels": 0,
+          "minimalGlobal": 1414,
+          "minimalMaxPerTile": 875
+        }
+      },
+      "bytesPerTileKB": {
+        "A": {
+          "packbits": 24.2,
+          "gzip": 11.3
+        },
+        "B": {
+          "packbits": 222,
+          "gzip": 37.1
+        },
+        "B0": {
+          "packbits": 60.9,
+          "gzip": 14.8
+        },
+        "E": {
+          "packbits": 33.4,
+          "gzip": 14.6
+        },
+        "D4": {
+          "packbits": 39.3,
+          "gzip": 13.4
+        },
+        "C4 (pick wire format)": {
+          "packbits": null,
+          "gzip": 14
+        },
+        "D8": {
+          "packbits": 39.3,
+          "gzip": 13.4
+        },
+        "C8 (pick wire format)": {
+          "packbits": null,
+          "gzip": 14
+        }
+      },
+      "costMs9Tiles": {
+        "rerender": {
+          "route": 5.53,
+          "theme": 23.68
+        },
+        "A": {
+          "paletteRoute": 0.01,
+          "paletteTheme": 0.03,
+          "expand": 2.64
+        },
+        "E": {
+          "paletteRoute": 0.02,
+          "expand": 3.15
+        },
+        "B": {
+          "compose": 2.27
+        },
+        "B0": {
+          "compose": 0.85
+        },
+        "C4": {
+          "compose": 10.53
+        },
+        "D4": {
+          "paletteRoute": 0.04,
+          "paletteTheme": 0.05,
+          "expand": 2.39
+        },
+        "C8": {
+          "compose": 12.49
+        },
+        "D8": {
+          "paletteRoute": 0.03,
+          "paletteTheme": 0.04,
+          "expand": 2.57
+        }
+      },
+      "makeMs9Tiles": {
+        "A": 21.83,
+        "B": 53.2,
+        "C4": 72.07,
+        "C8": 86.9
+      }
+    },
     {
       "stops": 50000,
       "z": 12,
@@ -252,46 +1370,46 @@
       },
       "costMs9Tiles": {
         "rerender": {
-          "route": 6.56,
-          "theme": 44.53
+          "route": 6.48,
+          "theme": 44.95
         },
         "A": {
-          "paletteRoute": 0.03,
-          "paletteTheme": 0.07,
-          "expand": 2.76
+          "paletteRoute": 0.01,
+          "paletteTheme": 0.03,
+          "expand": 2.58
         },
         "E": {
           "paletteRoute": 0.05,
-          "expand": 2.86
+          "expand": 2.61
         },
         "B": {
-          "compose": 1.55
+          "compose": 1.46
         },
         "B0": {
-          "compose": 0.86
+          "compose": 0.81
         },
         "C4": {
-          "compose": 9.62
+          "compose": 7.94
         },
         "D4": {
-          "paletteRoute": 0.06,
-          "paletteTheme": 0.06,
-          "expand": 2.54
+          "paletteRoute": 0.05,
+          "paletteTheme": 0.05,
+          "expand": 2.36
         },
         "C8": {
-          "compose": 9.5
+          "compose": 8.03
         },
         "D8": {
-          "paletteRoute": 0.07,
+          "paletteRoute": 0.06,
           "paletteTheme": 0.06,
-          "expand": 2.75
+          "expand": 2.35
         }
       },
       "makeMs9Tiles": {
-        "A": 42.49,
-        "B": 111.93,
-        "C4": 180.79,
-        "C8": 270.03
+        "A": 41.88,
+        "B": 113.69,
+        "C4": 171.32,
+        "C8": 192.08
       }
     },
     {
@@ -531,46 +1649,46 @@
       },
       "costMs9Tiles": {
         "rerender": {
-          "route": 8.09,
-          "theme": 36.95
+          "route": 4.84,
+          "theme": 33.06
         },
         "A": {
           "paletteRoute": 0.01,
-          "paletteTheme": 0.04,
-          "expand": 2.87
+          "paletteTheme": 0.03,
+          "expand": 2.57
         },
         "E": {
-          "paletteRoute": 0.07,
-          "expand": 2.99
-        },
-        "B": {
-          "compose": 1.69
-        },
-        "B0": {
-          "compose": 1.01
-        },
-        "C4": {
-          "compose": 11.26
-        },
-        "D4": {
-          "paletteRoute": 0.09,
-          "paletteTheme": 0.08,
+          "paletteRoute": 0.06,
           "expand": 2.7
         },
+        "B": {
+          "compose": 1.52
+        },
+        "B0": {
+          "compose": 0.87
+        },
+        "C4": {
+          "compose": 9.05
+        },
+        "D4": {
+          "paletteRoute": 0.07,
+          "paletteTheme": 0.06,
+          "expand": 2.38
+        },
         "C8": {
-          "compose": 10.76
+          "compose": 19.36
         },
         "D8": {
-          "paletteRoute": 0.09,
+          "paletteRoute": 0.07,
           "paletteTheme": 0.06,
-          "expand": 2.56
+          "expand": 7.79
         }
       },
       "makeMs9Tiles": {
-        "A": 33.15,
-        "B": 105.97,
-        "C4": 162.4,
-        "C8": 189.37
+        "A": 30.07,
+        "B": 86.45,
+        "C4": 154.13,
+        "C8": 154.48
       }
     }
   ],
@@ -585,7 +1703,7 @@
         "rawBytes": 80104,
         "paletteEntries": 3731,
         "truncatedPx": 289,
-        "makeMs": 8.32
+        "makeMs": 7.21
       },
       "drawOnlyStackPlane": {
         "gzipBytes": 27421,
@@ -596,7 +1714,7 @@
         "rawBytes": 137084,
         "paletteEntries": 7901,
         "truncatedPx": 1,
-        "makeMs": 15.31
+        "makeMs": 12.77
       },
       "agreement": {
         "pixelsWithAHit": 680297,
