@@ -20,7 +20,8 @@ import type { Tier, Tile } from "./TileService.ts"
 
 export interface Feature {
   readonly geometry: { readonly type: string; readonly coordinates: unknown }
-  readonly properties: Readonly<Record<string, unknown>>
+  /** Any object: interfaces without an index signature (a Schema's Type) are fine. */
+  readonly properties: object
 }
 
 export interface Config {
@@ -48,7 +49,8 @@ export interface Tiler {
 type Tags = Record<string, string | number | boolean>
 
 interface Index {
-  readonly vt: GeoJSONVT
+  /** The index to cut a tile at zoom z from. */
+  readonly at: (z: number) => GeoJSONVT
   /** Which tile layer a feature goes to, and its final properties. */
   readonly emit: (tags: Record<string, unknown>) => readonly [string, Tags]
 }
@@ -94,39 +96,39 @@ export const make = (config: Config): Tiler => {
     const reads = readSet(tileset)
     // Clustering reads the aggregated fields, so they stay in the index even when the client doesn't read them.
     const indexed = reads && cluster ? new Set([...reads, ...Object.keys(cluster.aggregates)]) : reads
-    const prepared = features.map((f) => ({
-      type: "Feature" as const,
-      geometry: f.geometry as GeoJSON.Geometry,
-      properties: tier === "raw"
-        ? f.properties
-        : { ...(indexed ? clean(f.properties, indexed) : f.properties), ...bake(f.properties) }
-    }))
+    const prepared = features.map((f) => {
+      const p = f.properties as Readonly<Record<string, unknown>>
+      return {
+        type: "Feature" as const,
+        geometry: f.geometry as GeoJSON.Geometry,
+        properties: tier === "raw" ? p : { ...(indexed ? clean(p, indexed) : p), ...bake(p) }
+      }
+    })
 
     const aggregates = Object.entries(cluster?.aggregates ?? {})
-    const vt = new GeoJSONVT({ type: "FeatureCollection", features: prepared }, {
+    const collection = { type: "FeatureCollection" as const, features: prepared }
+    const plain = new GeoJSONVT(collection, { maxZoom, indexMaxZoom: 5 })
+    // Supercluster tiles carry a wide buffer (radius / extent) of neighbouring points, so above the
+    // cluster zoom range the plain index is used: every tier then draws the same points there.
+    const clustered = cluster && new GeoJSONVT(collection, {
       maxZoom,
-      indexMaxZoom: 5,
-      ...(cluster
-        ? {
-          cluster: true,
-          clusterOptions: {
-            radius: cluster.radius,
-            maxZoom: cluster.maxZoom,
-            minPoints: cluster.minPoints,
-            map: (p) => Object.fromEntries(aggregates.map(([k]) => [k, Number(p?.[k] ?? 0)])),
-            reduce: (acc, p) => {
-              for (const [k, op] of aggregates) acc[k] = combine[op](acc[k] as number, p[k] as number)
-            }
-          }
+      cluster: true,
+      clusterOptions: {
+        radius: cluster.radius,
+        maxZoom: cluster.maxZoom,
+        minPoints: cluster.minPoints,
+        map: (p) => Object.fromEntries(aggregates.map(([k]) => [k, Number(p?.[k] ?? 0)])),
+        reduce: (acc, p) => {
+          for (const [k, op] of aggregates) acc[k] = combine[op](acc[k] as number, p[k] as number)
         }
-        : {})
+      }
     })
 
     const clusterBake = cluster ? bakerFor(cluster.id) : undefined
     const clusterReads = cluster ? readSet(cluster.id) : undefined
     const pointOut = indexed !== reads ? reads : undefined
     return {
-      vt,
+      at: (z) => (clustered && z <= cluster.maxZoom ? clustered : plain),
       emit: (tags) => {
         if (cluster && tags.cluster === true) {
           const base: Record<string, unknown> = { id: `c${String(tags.cluster_id)}`, count: tags.point_count }
@@ -156,7 +158,7 @@ export const make = (config: Config): Tiler => {
     getTile: ({ source, z, x, y, tier }) => {
       const i = index(tier, source)
       const t0 = performance.now()
-      const tile = i.vt.getTile(z, x, y)
+      const tile = i.at(z).getTile(z, x, y)
       const layers: Record<string, Array<GeoJSONVTFeature>> = {}
       for (const f of tile?.features ?? []) {
         const [layer, tags] = i.emit(f.tags ?? {})
