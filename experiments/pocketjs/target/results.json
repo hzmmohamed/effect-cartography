@@ -1,0 +1,358 @@
+{
+  "pocketjs": "0.17.0",
+  "node": "v24.22.3",
+  "viewport": [
+    480,
+    272
+  ],
+  "report": {
+    "placements": [
+      {
+        "layer": "paper",
+        "property": "background-color",
+        "reads": [],
+        "lands": "record prop (baked; theme re-bakes the table)"
+      },
+      {
+        "layer": "route-casing",
+        "property": "line-color",
+        "reads": [],
+        "lands": "record prop (baked; theme re-bakes the table)"
+      },
+      {
+        "layer": "route-casing",
+        "property": "line-width",
+        "reads": [
+          "zoom"
+        ],
+        "lands": "sampled at the level; the world transform scales it in between"
+      },
+      {
+        "layer": "route-casing",
+        "property": "visibleWhen",
+        "reads": [
+          "state",
+          "feature:routes"
+        ],
+        "lands": "group `display`, one write per group that flips + evaluated at lowering → which record, which box"
+      },
+      {
+        "layer": "route-lines",
+        "property": "line-color",
+        "reads": [
+          "feature:routes"
+        ],
+        "lands": "evaluated at lowering → which record, which box"
+      },
+      {
+        "layer": "route-lines",
+        "property": "line-width",
+        "reads": [
+          "zoom"
+        ],
+        "lands": "sampled at the level; the world transform scales it in between"
+      },
+      {
+        "layer": "route-lines",
+        "property": "visibleWhen",
+        "reads": [
+          "state",
+          "feature:routes"
+        ],
+        "lands": "group `display`, one write per group that flips + evaluated at lowering → which record, which box"
+      },
+      {
+        "layer": "stop-dots",
+        "property": "circle-radius",
+        "reads": [
+          "zoom",
+          "feature:stops"
+        ],
+        "lands": "sampled at the level; the world transform scales it in between + evaluated at lowering → which record, which box"
+      },
+      {
+        "layer": "stop-dots",
+        "property": "circle-color",
+        "reads": [
+          "status:stops",
+          "feature:stops"
+        ],
+        "lands": "focus:/active: variant block, switched by the core + evaluated at lowering → which record, which box"
+      },
+      {
+        "layer": "stop-dots",
+        "property": "circle-stroke-color",
+        "reads": [
+          "status:stops"
+        ],
+        "lands": "focus:/active: variant block, switched by the core"
+      },
+      {
+        "layer": "stop-dots",
+        "property": "circle-stroke-width",
+        "reads": [
+          "status:stops"
+        ],
+        "lands": "focus:/active: variant block, switched by the core"
+      },
+      {
+        "layer": "stop-dots",
+        "property": "visibleWhen",
+        "reads": [
+          "state",
+          "feature:stops"
+        ],
+        "lands": "group `display`, one write per group that flips + evaluated at lowering → which record, which box"
+      }
+    ],
+    "records": 48,
+    "tableBytes": 4162,
+    "nodes": 1536,
+    "groups": 36,
+    "evaluations": 7371,
+    "zoom": [
+      {
+        "layer": "route-casing",
+        "property": "line-width",
+        "worst": 0.6234224015543735,
+        "at": 12.950000000000014
+      },
+      {
+        "layer": "route-lines",
+        "property": "line-width",
+        "worst": 0.5888298494464861,
+        "at": 12.950000000000014
+      },
+      {
+        "layer": "stop-dots",
+        "property": "circle-radius",
+        "worst": 0.5611092184644073,
+        "at": 12.950000000000014
+      }
+    ]
+  },
+  "rows": [
+    {
+      "stops": 600,
+      "nodes": 1536,
+      "records": 48,
+      "tableBytes": 4162,
+      "lowerMs": 15.42,
+      "buildMs": 14.52,
+      "buildCalls": 9667,
+      "firstTickMs": 4.57,
+      "renderMs": 2.11,
+      "wasmMemoryMB": 5.3,
+      "parity": {
+        "onScreen": 319,
+        "isolated": 139,
+        "pixelAgrees": 139,
+        "pickAgrees": 139
+      },
+      "camera": {
+        "calls": {
+          "setProp": 3
+        },
+        "setMs": 0.03,
+        "tick": 0,
+        "render": 2.17
+      },
+      "state": {
+        "calls": {
+          "setProp": 36
+        },
+        "setMs": 0.18,
+        "tick": 0.31,
+        "render": 0.2
+      },
+      "status": {
+        "calls": {
+          "setFocus": 1,
+          "setActive": 1
+        },
+        "setMs": 0.18,
+        "tween": [
+          "207,53,32",
+          "211,61,25",
+          "214,66,20",
+          "216,70,17",
+          "217,71,16",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15"
+        ],
+        "framesUntilStill": 7,
+        "endsAtEvaluatorColour": true,
+        "tick": 0,
+        "render": 2.02
+      },
+      "theme": {
+        "tableAloneChangesPixels": true,
+        "tableAloneEqualsFullRestyle": true,
+        "calls": {
+          "loadStyles": 1
+        },
+        "setMs": 0.06,
+        "tick": 0,
+        "render": 2.23
+      },
+      "relevel": {
+        "ms": 17.4,
+        "tick": 0,
+        "render": 1.51
+      }
+    },
+    {
+      "stops": 2000,
+      "nodes": 2936,
+      "records": 48,
+      "tableBytes": 4162,
+      "lowerMs": 20.76,
+      "buildMs": 13.86,
+      "buildCalls": 16667,
+      "firstTickMs": 2.61,
+      "renderMs": 3.97,
+      "wasmMemoryMB": 9.4,
+      "parity": {
+        "onScreen": 1006,
+        "isolated": 0,
+        "pixelAgrees": 0,
+        "pickAgrees": 0
+      },
+      "camera": {
+        "calls": {
+          "setProp": 3
+        },
+        "setMs": 0.02,
+        "tick": 0,
+        "render": 4.88
+      },
+      "state": {
+        "calls": {
+          "setProp": 36
+        },
+        "setMs": 0.04,
+        "tick": 0.16,
+        "render": 0.33
+      },
+      "status": {
+        "calls": {
+          "setFocus": 1,
+          "setActive": 1
+        },
+        "setMs": 0.01,
+        "tween": [
+          "207,53,32",
+          "211,61,25",
+          "214,66,20",
+          "216,70,17",
+          "217,71,16",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15"
+        ],
+        "framesUntilStill": 7,
+        "endsAtEvaluatorColour": null,
+        "tick": 0,
+        "render": 2.15
+      },
+      "theme": {
+        "tableAloneChangesPixels": true,
+        "tableAloneEqualsFullRestyle": true,
+        "calls": {
+          "loadStyles": 1
+        },
+        "setMs": 0.02,
+        "tick": 0,
+        "render": 2.26
+      },
+      "relevel": {
+        "ms": 30.89,
+        "tick": 0,
+        "render": 3.07
+      }
+    },
+    {
+      "stops": 10000,
+      "nodes": 10936,
+      "records": 48,
+      "tableBytes": 4162,
+      "lowerMs": 88.94,
+      "buildMs": 36.11,
+      "buildCalls": 56667,
+      "firstTickMs": 9.1,
+      "renderMs": 18.1,
+      "wasmMemoryMB": 33.6,
+      "parity": {
+        "onScreen": 5401,
+        "isolated": 0,
+        "pixelAgrees": 0,
+        "pickAgrees": 0
+      },
+      "camera": {
+        "calls": {
+          "setProp": 3
+        },
+        "setMs": 0.02,
+        "tick": 0,
+        "render": 22.85
+      },
+      "state": {
+        "calls": {
+          "setProp": 36
+        },
+        "setMs": 0.1,
+        "tick": 0.88,
+        "render": 1.16
+      },
+      "status": {
+        "calls": {
+          "setFocus": 1,
+          "setActive": 1
+        },
+        "setMs": 0.02,
+        "tween": [
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15",
+          "217,72,15"
+        ],
+        "framesUntilStill": 7,
+        "endsAtEvaluatorColour": null,
+        "tick": 0,
+        "render": 8.03
+      },
+      "theme": {
+        "tableAloneChangesPixels": true,
+        "tableAloneEqualsFullRestyle": true,
+        "calls": {
+          "loadStyles": 1
+        },
+        "setMs": 0.02,
+        "tick": 0,
+        "render": 8.46
+      },
+      "relevel": {
+        "ms": 126.35,
+        "tick": 0,
+        "render": 13.2
+      }
+    }
+  ]
+}
