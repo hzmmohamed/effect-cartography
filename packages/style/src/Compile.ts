@@ -6,6 +6,19 @@
  * Passes, per property: fold static parts (theme tokens, colour maths,
  * constant arithmetic) → hoist zoom curves to the top (a MapLibre rule) →
  * emit JSON.
+ *
+ * A `Target` says what the renderer supports. What it lacks is lowered before
+ * the passes, and the report's `target` section lists each lowering and its
+ * runtime cost:
+ *
+ * - no `global-state`: `Expr.state` is substituted by its current value and
+ *   folded. `Runtime.setState` later re-emits only the properties that read
+ *   the key (`lowered.state`) and sends them as `setPaintProperty`/`setFilter`.
+ * - no `feature-state`: a layer that reads a `Status` is drawn as a base layer
+ *   plus one overlay per non-initial status, split by id filters
+ *   (`lowered.status`). `setStatus` moves an id between filters.
+ * - no `promoteId`: the source spec drops it; `setData` puts the id field in
+ *   the feature's top-level `id`.
  */
 import type {
   ExpressionSpecification,
@@ -15,12 +28,15 @@ import type {
 } from "@maplibre/maplibre-gl-style-spec"
 import * as Data from "effect/Data"
 import * as Effect from "effect/Effect"
+import * as Evaluate from "./Evaluate.ts"
 import * as Color from "./internal/color.ts"
 import { children, deps, lit, mapChildren, type Node, walk } from "./internal/node.ts"
 import { defaults, type Layer, type LayerType, opacityProperties, readableName } from "./Layer.ts"
 import { type AnySource, derivedProperty } from "./Source.ts"
 import type { StateKey } from "./State.ts"
+import type { Status } from "./Status.ts"
 import type { Style } from "./Style.ts"
+import * as Target from "./Target.ts"
 import { type Palette, Theme } from "./Theme.ts"
 
 export class CompileError extends Data.TaggedError("CompileError")<{
@@ -62,8 +78,28 @@ export interface StateReport {
   readonly cost: "uniform" | "per-feature" | "re-tile"
 }
 
+/** One thing the compiler rewrote because the target lacks it, and what that costs at runtime. */
+export interface Lowering {
+  readonly capability: Target.Capability | "visibleWhen"
+  readonly what: string
+  readonly cost: string
+}
+
+export interface TargetReport {
+  readonly name: string
+  readonly kind: Target.Target["kind"]
+  readonly lowerings: ReadonlyArray<Lowering>
+  /** The map calls one `setState(key, …)` makes on this target. */
+  readonly state: ReadonlyArray<{ readonly key: string; readonly calls: ReadonlyArray<string> }>
+  /** The map calls one `setStatus` on this source makes, at most. */
+  readonly status: ReadonlyArray<{ readonly source: string; readonly calls: ReadonlyArray<string> }>
+  /** Operators some platform of the target can't parse (should be empty). */
+  readonly unsupported: ReadonlyArray<string>
+}
+
 export interface Report {
   readonly layers: ReadonlyArray<LayerReport>
+  readonly target: TargetReport
   readonly state: ReadonlyArray<StateReport>
   /** Feature fields each source's layers read: everything else can be dropped from tiles. */
   readonly fields: Readonly<Record<string, ReadonlyArray<string>>>
@@ -77,6 +113,42 @@ export interface Compiled {
   readonly visibility: ReadonlyMap<string, Node>
   readonly palette: Palette
   readonly report: Report
+  readonly target: Target.Target
+  /** What the runtime needs to drive what was lowered. Empty for a target that lacks nothing. */
+  readonly lowered: Lowered
+}
+
+/** A property the runtime re-emits when state or status changes. */
+export interface Binding {
+  readonly layer: string
+  readonly section: "paint" | "layout" | "filter"
+  /** MapLibre property name (`circle-opacity`), or `"filter"`. */
+  readonly property: string
+  /** The property before state substitution (status already substituted); `undefined`: no user filter. */
+  readonly node: Node | undefined
+  /** Filters of a status-overlay group: which ids this layer draws. */
+  readonly overlay?: { readonly group: string; readonly combo: string | undefined }
+}
+
+/** A layer that reads `Status`, split for a target without feature-state. */
+export interface OverlayGroup {
+  /** The base layer id: draws features whose statuses are all initial. */
+  readonly layer: string
+  readonly source: string
+  readonly idField: string
+  readonly statuses: ReadonlyArray<Status<string>>
+  /** Combination key (`"Hovered"`, `"Hovered+Pinned"`) → overlay layer id. */
+  readonly overlays: ReadonlyMap<string, string>
+  /** Layer id (base and overlays) → its filter binding. */
+  readonly filters: ReadonlyMap<string, Binding>
+}
+
+export interface Lowered {
+  /** State key → the properties that read it. Precomputed so `setState` touches nothing else. */
+  readonly state: ReadonlyMap<string, ReadonlyArray<Binding>>
+  readonly status: ReadonlyArray<OverlayGroup>
+  /** The state values folded into `spec` (absent keys: their initial value). */
+  readonly stateValues: Readonly<Record<string, unknown>>
 }
 
 export interface Options {
@@ -86,10 +158,18 @@ export interface Options {
    * opacity switch, no re-tiling, but every feature stays drawn and is
    * re-evaluated on change. `"filter"`: a filter reading global-state, so hidden
    * features leave the tiles, at the price of a re-tile per change. Same source,
-   * different cost: pick per app from the benchmark.
+   * different cost: pick per app from the benchmark. Default: the target's
+   * `visibleWhen` (`"paint"` for every preset).
    */
   readonly visibleWhen?: "paint" | "filter"
   readonly transition?: { readonly duration: number; readonly delay: number }
+  /** The renderer to compile for. Default `Target.maplibreGL(6)`: nothing is lowered. */
+  readonly target?: Target.Target
+  /**
+   * Current state values, for a target without global-state: they are folded
+   * into the spec. Missing keys use their initial value.
+   */
+  readonly state?: Readonly<Record<string, unknown>>
 }
 
 /** Compile with the `Theme` from context. */
@@ -118,8 +198,8 @@ const arithmetic: Record<string, (...xs: Array<number>) => number> = {
 }
 
 /** Resolve tokens, run colour maths, fold constant arithmetic. */
-const fold = (n: Node, palette: Palette): Node => {
-  const m = mapChildren(n, (c) => fold(c, palette))
+const fold = (n: Node, palette: Palette, logic = false): Node => {
+  const m = mapChildren(n, (c) => fold(c, palette, logic))
   switch (m._tag) {
     case "Token": {
       const value = (palette as unknown as Record<string, unknown>)[m.token]
@@ -135,16 +215,60 @@ const fold = (n: Node, palette: Palette): Node => {
       if (f && m.args.every((a) => a._tag === "Lit" && typeof a.value === "number")) {
         return lit(f(...m.args.map((a) => (a as { value: number }).value)))
       }
-      return m
+      return logic ? foldLogic(m) : m
     }
     case "Case": {
-      const first = m.branches[0]
-      if (m.branches.length === 1 && first && first[0]._tag === "Lit") return first[0].value ? first[1] : m.fallback
-      return m
+      // drop branches that can't fire; a branch that always fires ends the case
+      const branches = m.branches.filter(([c]) => !(c._tag === "Lit" && !c.value))
+      const first = branches[0]
+      if (!first) return m.fallback
+      if (first[0]._tag === "Lit") return first[1]
+      return branches.length === m.branches.length ? m : { ...m, branches }
+    }
+    case "Match": {
+      if (m.input._tag !== "Lit") return m
+      const v = m.input.value
+      return m.cases.find(([k]) => k === v)?.[1] ?? m.fallback
     }
     default:
       return m
   }
+}
+
+/**
+ * Folding comparisons and logic whose arguments are literals. Only switched
+ * on once state or status became literals, so the output for a target that
+ * lowers nothing is unchanged.
+ */
+const foldLogic = (m: Extract<Node, { _tag: "Call" }>): Node => {
+  if (m.op === "any" || m.op === "all") {
+    const absorbing = m.op === "any"
+    if (m.args.some((a) => a._tag === "Lit" && Boolean(a.value) === absorbing)) return lit(absorbing)
+    const args = m.args.filter((a) => a._tag !== "Lit")
+    if (args.length === 0) return lit(!absorbing)
+    if (args.length === 1) return args[0]!
+    return args.length === m.args.length ? m : { ...m, args }
+  }
+  if (m.args.length > 0 && m.args.every((a) => a._tag === "Lit")) {
+    try {
+      return lit(Evaluate.node(m, {}))
+    } catch {
+      return m // no evaluator for the op: leave it to the renderer
+    }
+  }
+  return m
+}
+
+/** Replace `Expr.state` reads by values: the lowering for targets without global-state. */
+const substituteState = (n: Node, values: Readonly<Record<string, unknown>>): Node => {
+  if (n._tag === "State") return lit(n.key.name in values ? values[n.key.name] : n.key.initial)
+  return mapChildren(n, (c) => substituteState(c, values))
+}
+
+/** Replace `Expr.status` reads by fixed tags: one variant per overlay layer. */
+const substituteStatus = (n: Node, tags: Readonly<Record<string, string>>): Node => {
+  if (n._tag === "Status") return lit(tags[n.status.name] ?? n.status.initial)
+  return mapChildren(n, (c) => substituteStatus(c, tags))
 }
 
 type Curve = Extract<Node, { _tag: "Curve" }>
@@ -191,7 +315,7 @@ const toJSON = (n: Node, top: boolean): unknown => {
     case "Derived":
       return ["get", derivedProperty(n.field)]
     case "State":
-      return ["global-state", n.key.name]
+      return ["global-state", n.key.name] // a target without global-state substituted these already
     case "Status":
       return ["coalesce", ["feature-state", n.status.name], n.status.initial]
     case "Token":
@@ -254,9 +378,82 @@ const lowerVisibility = (
   }
 }
 
+// ── lowering helpers (shared with the runtime) ───────────────────────────────
+
+const statusesOf = (nodes: ReadonlyArray<Node | undefined>): ReadonlyArray<Status<string>> => {
+  const out = new Map<string, Status<string>>()
+  for (const n of nodes) if (n) walk(n, (m) => m._tag === "Status" && void out.set(m.status.name, m.status))
+  return [...out.values()]
+}
+
+/** Every combination of tags except all-initial, as `{ statusName: tag }`. */
+const combinations = (statuses: ReadonlyArray<Status<string>>): Array<Record<string, string>> => {
+  let acc: Array<Record<string, string>> = [{}]
+  for (const s of statuses) acc = acc.flatMap((c) => s.tags.map((t) => ({ ...c, [s.name]: t })))
+  return acc.filter((c) => statuses.some((s) => c[s.name] !== s.initial))
+}
+
+/** The overlay a feature belongs to (`undefined`: the base layer). */
+export const comboKey = (
+  statuses: ReadonlyArray<Status<string>>,
+  current: Readonly<Record<string, string>> | undefined
+): string | undefined =>
+  statuses.every((s) => (current?.[s.name] ?? s.initial) === s.initial)
+    ? undefined
+    : statuses.map((s) => current?.[s.name] ?? s.initial).join("+")
+
+/** substitute → fold (with logic, if anything was substituted) → hoist → JSON. */
+const lowerNode = (
+  node: Node,
+  palette: Palette,
+  stateValues: Readonly<Record<string, unknown>> | undefined,
+  /** Something was substituted: fold logic too (off for a target that lowers nothing). */
+  lowering: boolean
+): { json: unknown; folded: Node; hoisted: Node } => {
+  const substituted = stateValues ? substituteState(node, stateValues) : node
+  const folded = fold(substituted, palette, lowering)
+  const hoisted = hoist(folded)
+  // hoisting moves literals next to each other (`3 * 2` inside a stop); a
+  // lowered target folds them, the web output stays as it always was
+  const final = lowering ? fold(hoisted, palette, true) : hoisted
+  return { json: toJSON(final, true), folded, hoisted }
+}
+
+const idClause = (idField: string, ids: ReadonlyArray<string | number>, member: boolean): unknown => {
+  const test = ["in", ["get", idField], ["literal", [...ids]]]
+  return member ? test : ["!", test]
+}
+
+/**
+ * Re-emit one lowered property for the current state (and, for an overlay
+ * filter, the current ids). `undefined` means "no filter". The runtime calls
+ * this; so does the compiler for the initial spec, so both agree.
+ */
+export const emitBinding = (
+  compiled: Pick<Compiled, "palette" | "target" | "lowered">,
+  binding: Binding,
+  state: Readonly<Record<string, unknown>>,
+  ids: (group: OverlayGroup, combo: string | undefined) => ReadonlyArray<string | number> = () => []
+): unknown => {
+  const values = compiled.target.supports["global-state"] ? undefined : state
+  const own = binding.node === undefined ? undefined : lowerNode(binding.node, compiled.palette, values, values !== undefined || !compiled.target.supports["feature-state"]).json
+  if (!binding.overlay) return own
+  const group = compiled.lowered.status.find((g) => g.layer === binding.overlay!.group)!
+  const combo = binding.overlay.combo
+  const clause = combo === undefined
+    ? idClause(group.idField, [...group.overlays.keys()].flatMap((k) => [...ids(group, k)]), false)
+    : idClause(group.idField, ids(group, combo), true)
+  if (own === undefined || own === true) return clause
+  return ["all", own, clause]
+}
+
 // ── driver ───────────────────────────────────────────────────────────────────
 
 export const compileSync = (style: Style<string>, palette: Palette, options: Options = {}): Compiled => {
+  const target = options.target ?? Target.maplibreGL()
+  const lowerState = !target.supports["global-state"]
+  const lowerStatus = !target.supports["feature-state"]
+  const stateValues: Record<string, unknown> = { ...options.state }
   const sources = new Map<string, { source: AnySource; derivations: Map<string, Derivation> }>()
   const states = new Map<string, StateKey<string, unknown>>()
   const stateUse = new Map<string, { readBy: Array<string>; retile: boolean; perFeature: boolean }>()
@@ -264,6 +461,9 @@ export const compileSync = (style: Style<string>, palette: Palette, options: Opt
   const visibility = new Map<string, Node>()
   const layerReports: Array<LayerReport> = []
   const layers: Array<LayerSpecification> = []
+  const stateBindings = new Map<string, Array<Binding>>()
+  const groups: Array<OverlayGroup> = []
+  const lowerings: Array<Lowering> = []
 
   for (const original of style.layers) {
     if (original._tag === "RawLayer") {
@@ -271,8 +471,7 @@ export const compileSync = (style: Style<string>, palette: Palette, options: Opt
       layerReports.push({ id: original.id, type: original.spec.type, source: undefined, notes: ["imported JSON"] })
       continue
     }
-    const { layer, note } = lowerVisibility(original, options.visibleWhen ?? "paint")
-    const notes: Array<string> = note ? [note] : []
+    const { layer, note } = lowerVisibility(original, options.visibleWhen ?? target.visibleWhen)
     if (original.visibleWhen) visibility.set(layer.id, original.visibleWhen)
 
     const src = layer.source
@@ -284,62 +483,177 @@ export const compileSync = (style: Style<string>, palette: Palette, options: Opt
       if (!seen) sources.set(src.id, { source: src, derivations: new Map() })
     }
 
-    const emit = (section: "paint" | "layout" | "filter", key: string, node: Node): unknown => {
-      const where = `${layer.id}.${section === "filter" ? "filter" : readableName(layer.type, key)}`
-      try {
-        walk(node, (m) => {
-          if ((m._tag === "Get" || m._tag === "Derived" || m._tag === "Status") && m.source !== src?.id) {
-            throw new Fail(`reads source "${m.source}" but the layer draws "${src?.id}"`)
-          }
-          if (m._tag === "Get" || m._tag === "Derived") {
-            ;(fields[m.source] ??= new Set()).add(m.field)
-          }
-          if (m._tag === "Derived") {
-            const derivations = sources.get(m.source)!.derivations
-            const prior = derivations.get(m.field)
-            if (prior && prior.fn !== m.fn) throw new Fail(`two different derivations named "${m.field}"`)
-            derivations.set(m.field, { field: m.field, property: derivedProperty(m.field), fn: m.fn })
-          }
-          if (m._tag === "State") {
-            states.set(m.key.name, m.key)
-            const use = stateUse.get(m.key.name) ?? { readBy: [], retile: false, perFeature: false }
-            if (!use.readBy.includes(where)) use.readBy.push(where)
-            if (section !== "paint") use.retile = true
-            if ([...deps(node)].some((d) => d.startsWith("feature:") || d.startsWith("status:"))) use.perFeature = true
-            stateUse.set(m.key.name, use)
-          }
-        })
-        const folded = fold(node, palette)
-        const hoisted = hoist(folded)
-        if (hoisted !== folded && isZoomCurve(hoisted) && !isZoomCurve(folded)) {
-          notes.push(`${readableName(layer.type, key)}: zoom curve hoisted to the top level`)
-        }
-        return toJSON(hoisted, true)
-      } catch (e) {
-        if (e instanceof Fail) throw new CompileError({ layer: layer.id, property: where, message: e.message })
-        throw e
+    // Without feature-state, a layer that reads a Status becomes a base layer
+    // plus one overlay per non-initial combination, each with statuses fixed.
+    const statuses = lowerStatus
+      ? statusesOf([...Object.values(layer.paint), ...Object.values(layer.layout), layer.filter])
+      : []
+    const variants: Array<{ id: string; tags: Record<string, string> | undefined; combo: string | undefined }> = [
+      { id: layer.id, tags: statuses.length ? Object.fromEntries(statuses.map((s) => [s.name, s.initial])) : undefined, combo: undefined },
+      ...combinations(statuses).map((tags) => {
+        const combo = statuses.map((s) => tags[s.name]!).join("+")
+        return { id: `${layer.id}::${combo}`, tags, combo }
+      })
+    ]
+    const group = statuses.length && src
+      ? {
+        layer: layer.id,
+        source: src.id,
+        idField: src.idField,
+        statuses,
+        overlays: new Map(variants.slice(1).map((v) => [v.combo!, v.id])),
+        filters: new Map<string, Binding>()
       }
+      : undefined
+    if (group) {
+      groups.push(group)
+      lowerings.push({
+        capability: "feature-state",
+        what: `${layer.id} reads ${statuses.map((s) => s.name).join(", ")}: drawn as the base layer plus ` +
+          `${variants.length - 1} overlay layer(s) (${variants.slice(1).map((v) => v.id).join(", ")}), split by id filters`,
+        cost: `setStatus: setFilter on the base layer and on the overlays the feature leaves and joins (≤ 3 calls); ` +
+          `each re-buckets ${src!.id}'s tiles but doesn't re-index its GeoJSON; ${variants.length - 1} more layer(s) to draw`
+      })
     }
 
-    const section = (s: "paint" | "layout") =>
-      Object.fromEntries(Object.entries(layer[s]).map(([k, n]) => [k, emit(s, k, n)]))
+    for (const variant of variants) {
+      const notes: Array<string> = note ? [note] : []
+      if (variant.combo) notes.push(`overlay of ${layer.id} for status ${variant.combo} (target has no feature-state)`)
+      else if (group) notes.push(`base of a status overlay group: draws features whose status is ${statuses.map((s) => s.initial).join("+")}`)
 
-    const spec: Record<string, unknown> = { id: layer.id, type: layer.type }
-    if (src) spec.source = src.id
-    if (layer.minzoom !== undefined) spec.minzoom = layer.minzoom
-    if (layer.maxzoom !== undefined) spec.maxzoom = layer.maxzoom
-    if (layer.filter) spec.filter = emit("filter", "filter", layer.filter) as ExpressionSpecification
-    const paint = section("paint")
-    const layout = section("layout")
-    if (Object.keys(paint).length) spec.paint = paint
-    if (Object.keys(layout).length) spec.layout = layout
-    layers.push(spec as unknown as LayerSpecification)
-    layerReports.push({ id: layer.id, type: layer.type, source: src?.id, notes })
+      const prepare = (n: Node) => (variant.tags ? substituteStatus(n, variant.tags) : n)
+
+      const emit = (section: "paint" | "layout" | "filter", key: string, original: Node): unknown => {
+        const where = `${variant.id}.${section === "filter" ? "filter" : readableName(layer.type, key)}`
+        const node = prepare(original)
+        try {
+          const keys = new Set<string>()
+          walk(node, (m) => {
+            if ((m._tag === "Get" || m._tag === "Derived" || m._tag === "Status") && m.source !== src?.id) {
+              throw new Fail(`reads source "${m.source}" but the layer draws "${src?.id}"`)
+            }
+            if (m._tag === "Get" || m._tag === "Derived") {
+              ;(fields[m.source] ??= new Set()).add(m.field)
+            }
+            if (m._tag === "Derived") {
+              const derivations = sources.get(m.source)!.derivations
+              const prior = derivations.get(m.field)
+              if (prior && prior.fn !== m.fn) throw new Fail(`two different derivations named "${m.field}"`)
+              derivations.set(m.field, { field: m.field, property: derivedProperty(m.field), fn: m.fn })
+            }
+            if (m._tag === "State") {
+              states.set(m.key.name, m.key)
+              keys.add(m.key.name)
+              const use = stateUse.get(m.key.name) ?? { readBy: [], retile: false, perFeature: false }
+              if (!use.readBy.includes(where)) use.readBy.push(where)
+              if (section !== "paint") use.retile = true
+              if ([...deps(original)].some((d) => d.startsWith("feature:") || d.startsWith("status:"))) use.perFeature = true
+              stateUse.set(m.key.name, use)
+            }
+          })
+          const binding: Binding = {
+            layer: variant.id,
+            section,
+            property: section === "filter" ? "filter" : key,
+            node,
+            ...(group && section === "filter" ? { overlay: { group: group.layer, combo: variant.combo } } : {})
+          }
+          if (lowerState) {
+            for (const k of keys) {
+              const list = stateBindings.get(k) ?? []
+              list.push(binding)
+              stateBindings.set(k, list)
+            }
+          }
+          const { json, folded, hoisted } = lowerNode(
+            node,
+            palette,
+            lowerState ? stateValues : undefined,
+            lowerState || variant.tags !== undefined
+          )
+          if (hoisted !== folded && isZoomCurve(hoisted) && !isZoomCurve(folded)) {
+            notes.push(`${readableName(layer.type, key)}: zoom curve hoisted to the top level`)
+          }
+          if (section === "filter" && group) {
+            group.filters.set(variant.id, binding)
+            return emitBinding({ palette, target, lowered: { state: stateBindings, status: groups, stateValues } }, binding, stateValues)
+          }
+          return json
+        } catch (e) {
+          if (e instanceof Fail) throw new CompileError({ layer: layer.id, property: where, message: e.message })
+          throw e
+        }
+      }
+
+      const section = (s: "paint" | "layout") =>
+        Object.fromEntries(Object.entries(layer[s]).map(([k, n]) => [k, emit(s, k, n)]))
+
+      const spec: Record<string, unknown> = { id: variant.id, type: layer.type }
+      if (src) spec.source = src.id
+      if (layer.minzoom !== undefined) spec.minzoom = layer.minzoom
+      if (layer.maxzoom !== undefined) spec.maxzoom = layer.maxzoom
+      if (layer.filter || group) {
+        const filter = layer.filter
+          ? emit("filter", "filter", layer.filter)
+          : emit("filter", "filter", lit(true))
+        if (filter !== undefined && filter !== true) spec.filter = filter as ExpressionSpecification
+      }
+      const paint = section("paint")
+      const layout = section("layout")
+      if (Object.keys(paint).length) spec.paint = paint
+      if (Object.keys(layout).length) spec.layout = layout
+      layers.push(spec as unknown as LayerSpecification)
+      layerReports.push({ id: variant.id, type: layer.type, source: src?.id, notes })
+    }
   }
 
   const sourceSpecs: Record<string, SourceSpecification> = { ...style.rawSources }
   for (const [id, { source }] of sources) {
-    sourceSpecs[id] = { type: "geojson", data: { type: "FeatureCollection", features: [] }, promoteId: source.idField }
+    sourceSpecs[id] = {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] },
+      ...(target.supports.promoteId ? { promoteId: source.idField } : {})
+    }
+    if (!target.supports.promoteId) {
+      lowerings.push({
+        capability: "promoteId",
+        what: `${id}: no promoteId; setData copies properties.${source.idField} to each feature's top-level id`,
+        cost: "one property copy per feature per setData"
+      })
+    }
+  }
+  if (!target.supports.addProtocol) {
+    for (const [id, raw] of Object.entries(style.rawSources)) {
+      const urls = [...("tiles" in raw && raw.tiles ? raw.tiles : []), ...("url" in raw && raw.url ? [raw.url] : [])]
+      const custom = urls.filter((u) => !/^(https?|file|asset|mbtiles|pmtiles):/.test(u))
+      if (custom.length) {
+        lowerings.push({
+          capability: "addProtocol",
+          what: `${id}: ${custom[0]} uses a custom protocol, which a native renderer can't serve from JS`,
+          cost: "not lowered: serve these tiles over HTTP (e.g. @stagemap/tiles Server.handler) or bundle an mbtiles file"
+        })
+      }
+    }
+  }
+
+  for (const key of states.keys()) if (!(key in stateValues)) stateValues[key] = states.get(key)!.initial
+  if (lowerState && states.size) {
+    lowerings.unshift({
+      capability: "global-state",
+      what: `Expr.state folded to its current value (${[...states.keys()].join(", ")}); no root state block, no global-state`,
+      cost: "setState(key) re-emits only the properties that read the key: one setPaintProperty or setFilter each " +
+        "(see the state table). A paint value is re-evaluated per feature; a filter re-buckets its source's tiles"
+    })
+  }
+  const strategy = options.visibleWhen ?? target.visibleWhen
+  if (target.kind === "native" && [...visibility.values()].some((n) => deps(n).has("state"))) {
+    lowerings.push({
+      capability: "visibleWhen",
+      what: `visibleWhen reading state uses the "${strategy}" form${options.visibleWhen ? "" : " (the target's default)"}`,
+      cost: strategy === "paint"
+        ? "a change is setPaintProperty on the opacity properties: no re-tile; with nothing selected the case folds away"
+        : "a change is one setFilter per layer: hidden features leave the tiles, the source re-buckets"
+    })
   }
 
   const spec: StyleSpecification = {
@@ -348,12 +662,34 @@ export const compileSync = (style: Style<string>, palette: Palette, options: Opt
     ...(style.glyphs ? { glyphs: style.glyphs } : {}),
     ...(style.sprite ? { sprite: style.sprite } : {}),
     ...(options.transition ? { transition: options.transition } : {}),
-    ...(states.size
+    ...(states.size && !lowerState
       ? { state: Object.fromEntries([...states].map(([name, key]) => [name, { default: key.initial as any }])) }
       : {}),
     sources: sourceSpecs,
     layers
   }
+
+  const stateCalls = [...states.keys()].map((key) => ({
+    key,
+    calls: lowerState
+      ? (stateBindings.get(key) ?? []).map((b) =>
+        b.section === "filter"
+          ? `setFilter(${b.layer})`
+          : `${b.section === "paint" ? "setPaintProperty" : "setLayoutProperty"}(${b.layer}, ${b.property})`
+      )
+      : [`setGlobalStateProperty(${key})`]
+  }))
+  const statusCalls = [...sources.keys()].flatMap((id) => {
+    const own = groups.filter((g) => g.source === id)
+    const reads = lowerStatus ? own.length > 0 : layers.some((l) => "source" in l && l.source === id && JSON.stringify(l).includes("\"feature-state\""))
+    if (!reads) return []
+    return [{
+      source: id,
+      calls: lowerStatus
+        ? own.flatMap((g) => [`setFilter(${g.layer})`, `setFilter(<overlay left>)`, `setFilter(<overlay joined>)`])
+        : [`setFeatureState(${id})`]
+    }]
+  })
 
   return {
     spec,
@@ -363,10 +699,20 @@ export const compileSync = (style: Style<string>, palette: Palette, options: Opt
     states,
     visibility,
     palette,
+    target,
+    lowered: { state: stateBindings, status: groups, stateValues },
     report: {
       layers: layerReports,
       state: [...stateUse].map(([key, u]) => ({ key, readBy: u.readBy, cost: u.retile ? "re-tile" : u.perFeature ? "per-feature" : "uniform" })),
-      fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, [...v].sort()]))
+      fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, [...v].sort()])),
+      target: {
+        name: target.name,
+        kind: target.kind,
+        lowerings,
+        state: stateCalls,
+        status: statusCalls,
+        unsupported: Target.unsupportedOperators(target, layers)
+      }
     }
   }
 }
