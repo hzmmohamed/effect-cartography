@@ -12,6 +12,7 @@ packages/tiles   @stagemap/tiles: TileService (main thread / Web Worker / HTTP),
 packages/maplibre-native  @stagemap/maplibre-native: Runtime.MapLike over maplibre-react-native 11 (types only, not run)
 packages/pick    @stagemap/pick: PickService ("what is under the pointer"): MapLibre, pick tiles in a worker, server index
 apps/demo        Vite site: side-by-side comparison, composition, type safety, benchmarks
+experiments      research spikes and the per-interaction profiler (see docs/ideas.md)
 ```
 
 ## Run it
@@ -282,6 +283,25 @@ latest-move-wins hovering on top. Three Layers provide it:
   pixel of a circle's edge.
 - The server index is within 0.5–2% of MapLibre but needs 2–3 ms per pick even
   over loopback.
+
+## Where the time goes, and what could change it
+
+`docs/ideas.md` profiles every interaction inside MapLibre and tests four ideas
+with spikes in `experiments/`. In short (headless Chromium, software WebGL,
+50k stops):
+
+- A steady frame costs the main thread 0.6–0.7 ms. Labels are its only
+  per-frame problem (up to 24 ms a frame at z14.5).
+- A state or theme change is paid in MapLibre's worker: 325 ms per change, 63%
+  of it the expression interpreter. The main thread stays under 8 ms, except
+  for theme switches, where `setStyle` clones the inline GeoJSON (61–71 ms).
+- Compiling a layer to a shader, with each dependency tier bound at the rate it
+  changes, takes load from 900 ms to 26 ms and a route filter from 333 ms to one
+  frame (`experiments/gpu-tiers`).
+- Label placement precomputed per zoom cuts main-thread label time by 95%, at
+  the cost of fewer labels between integer zooms (`experiments/labels`).
+- The label numbers above this section were taken with `fadeDuration: 0`, which
+  makes MapLibre place every label again on every frame.
 
 ## Limits of the POC
 

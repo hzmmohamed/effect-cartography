@@ -5,7 +5,10 @@
   "scripts": {
     "check": "tsc -p tsconfig.json",
     "probe": "node lib/probe-gpu.ts",
-    "profile": "node profile/run.ts"
+    "profile": "node profile/run.ts",
+    "spike:gpu-tiers": "node gpu-tiers/run.ts",
+    "spike:labels": "node labels/run.ts",
+    "spike:offscreen": "node offscreen/run.ts"
   },
   "dependencies": {
     "@stagemap/pick": "workspace:*",
