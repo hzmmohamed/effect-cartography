@@ -1,0 +1,28 @@
+{
+  "name": "@stagemap/tiles",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json && tsc -p type-tests",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mapbox/vector-tile": "3.0.0",
+    "@maplibre/geojson-vt": "7.0.1",
+    "@maplibre/vt-pbf": "4.3.3",
+    "@stagemap/style": "workspace:*",
+    "@types/geojson": "7946.0.16",
+    "effect": "4.2.1",
+    "pbf": "5.2.1"
+  },
+  "devDependencies": {
+    "@maplibre/maplibre-gl-style-spec": "27.2.0",
+    "@types/node": "^24.19.4",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

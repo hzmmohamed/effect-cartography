@@ -213,6 +213,43 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@24.19.4)(vite@8.4.2(@types/node@24.19.4))
 
+  packages/tiles:
+    dependencies:
+      '@mapbox/vector-tile':
+        specifier: 3.0.0
+        version: 3.0.0
+      '@maplibre/geojson-vt':
+        specifier: 7.0.1
+        version: 7.0.1
+      '@maplibre/vt-pbf':
+        specifier: 4.3.3
+        version: 4.3.3
+      '@stagemap/style':
+        specifier: workspace:*
+        version: link:../style
+      '@types/geojson':
+        specifier: 7946.0.16
+        version: 7946.0.16
+      effect:
+        specifier: 4.2.1
+        version: 4.2.1
+      pbf:
+        specifier: 5.2.1
+        version: 5.2.1
+    devDependencies:
+      '@maplibre/maplibre-gl-style-spec':
+        specifier: 27.2.0
+        version: 27.2.0
+      '@types/node':
+        specifier: ^24.19.4
+        version: 24.19.4
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.2(@types/node@24.19.4))
+
 packages:
 
   '@jridgewell/resolve-uri@3.1.3':
