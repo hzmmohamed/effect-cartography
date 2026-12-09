@@ -1,0 +1,95 @@
+{
+  "pocketjs": "0.17.0",
+  "node": "v24.22.3",
+  "tape": {
+    "frames": 360,
+    "seconds": 6,
+    "entries": 14,
+    "bytes": 158
+  },
+  "record": {
+    "ms": 662.5
+  },
+  "replay": {
+    "ms": 639.2,
+    "firstDivergence": -1,
+    "finalPixelsEqual": true
+  },
+  "chaos": {
+    "ms": 1337.7,
+    "forcedGc": true,
+    "firstDivergence": -1
+  },
+  "fork": {
+    "at": 150,
+    "firstDivergence": 150,
+    "finalModel": {
+      "lng": 31.2851384765625,
+      "lat": 30.072926536471826,
+      "zoom": 13,
+      "route": -1,
+      "theme": "dark",
+      "selected": [
+        "stops/R1-33"
+      ]
+    }
+  },
+  "redundantFork": {
+    "firstDivergence": -1
+  },
+  "distinctFrames": 273,
+  "finalModel": {
+    "lng": 31.269527076989753,
+    "lat": 30.036891404400627,
+    "zoom": 12.6,
+    "route": 0,
+    "theme": "dark",
+    "selected": [
+      "stops/R1-33"
+    ]
+  },
+  "coreOps": 30245,
+  "busiestFrames": [
+    {
+      "frame": 306,
+      "calls": 9707
+    },
+    {
+      "frame": 149,
+      "calls": 9674
+    },
+    {
+      "frame": 0,
+      "calls": 9671
+    }
+  ],
+  "maplibreOps": 26,
+  "maplibreLog": [
+    "12: setFeatureState(stops/R11-25) ← {\"status\":\"Hovered\"}",
+    "18: setFeatureState(stops/R11-25) ← {\"status\":\"Idle\"}",
+    "18: setFeatureState(stops/R6-27) ← {\"status\":\"Hovered\"}",
+    "20: setFeatureState(stops/R6-27) ← {\"status\":\"Idle\"}",
+    "20: setFeatureState(stops/R8-25) ← {\"status\":\"Hovered\"}",
+    "23: setFeatureState(stops/R8-25) ← {\"status\":\"Idle\"}",
+    "23: setFeatureState(stops/R10-25) ← {\"status\":\"Hovered\"}",
+    "28: setFeatureState(stops/R10-25) ← {\"status\":\"Idle\"}",
+    "28: setFeatureState(stops/R1-28) ← {\"status\":\"Hovered\"}",
+    "29: setFeatureState(stops/R1-28) ← {\"status\":\"Idle\"}",
+    "35: setFeatureState(stops/R1-30) ← {\"status\":\"Hovered\"}",
+    "40: setFeatureState(stops/R1-30) ← {\"status\":\"Idle\"}",
+    "50: setFeatureState(stops/R12-30) ← {\"status\":\"Hovered\"}",
+    "56: setFeatureState(stops/R12-30) ← {\"status\":\"Idle\"}",
+    "56: setFeatureState(stops/R1-33) ← {\"status\":\"Hovered\"}",
+    "57: setFeatureState(stops/R1-33) ← {\"status\":\"Selected\"}",
+    "68: setFeatureState(stops/R12-32) ← {\"status\":\"Hovered\"}",
+    "69: setFeatureState(stops/R12-32) ← {\"status\":\"Idle\"}",
+    "81: setFeatureState(stops/R6-18) ← {\"status\":\"Hovered\"}",
+    "83: setFeatureState(stops/R6-18) ← {\"status\":\"Idle\"}",
+    "180: setGlobalStateProperty(selectedRoute) ← \"R1\"",
+    "276: setPaintProperty(paper, background-color) ← \"#10141a\"",
+    "276: setPaintProperty(route-casing, line-color) ← \"#10141a\"",
+    "276: setPaintProperty(route-lines, line-color) ← [\"match\",[\"get\",\"mode\"],\"metro\",\"#ff922b\",\"bus\",\"#e6edf3\",\"#6e7781…",
+    "276: setPaintProperty(stop-dots, circle-color) ← [\"match\",[\"coalesce\",[\"feature-state\",\"status\"],\"Idle\"],\"Idle\",[\"c…",
+    "276: setPaintProperty(stop-dots, circle-stroke-color) ← [\"match\",[\"coalesce\",[\"feature-state\",\"status\"],\"Idle\"],\"Id…"
+  ]
+}
