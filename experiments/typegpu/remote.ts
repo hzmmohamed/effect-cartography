@@ -90,8 +90,9 @@ const run = async () => {
   const failures: Record<string, string> = {}
   const evaluate: Array<unknown> = []
   const t0 = performance.now()
-  for (const n of counts) {
-    for (const mode of modes) {
+  /** One mode at one size. False when it did not start or drew nothing. */
+  const runMode = async (n: number, mode: (typeof modes)[number]): Promise<boolean> => {
+      let drew = true
       say(`Loading ${mode.id} at ${n.toLocaleString()} stops…`)
       let spike: Spike
       let win: Window
@@ -106,7 +107,7 @@ const run = async () => {
         // e.g. no WebGPU adapter: say so and go on with the other modes
         failures[`${mode.id}@${n}`] = String(e)
         addRow([n, mode.id, `did not start: ${String(e).slice(0, 80)}`, NaN, NaN, 0, 0, 0])
-        continue
+        return false
       }
       if (mode.id !== "maplibre") infos[mode.id] = spike.info()
       for (const scenario of [...scenarios, ...mode.extra]) {
@@ -141,9 +142,20 @@ const run = async () => {
           const pixels = await within("drawn", 20_000, spike.drawn()).catch(() => -1)
           drawnPixels[`${mode.id}@${n}`] = pixels
           if (pixels <= 0) addRow([n, mode.id, pixels === 0 ? "DREW NOTHING: timings void" : "could not read pixels back", NaN, NaN, 0, 0, 0])
+          drew = pixels > 0
         }
         rows.push(row)
         addRow([n, mode.id, `${scenario}${error ? " (failed)" : ""}`, q.median, q.max, q.n, tasks.length, row.longestTaskMs])
+      }
+      return drew
+  }
+  for (const n of counts) {
+    for (const mode of modes) {
+      const ok = await runMode(n, mode)
+      // The overlay canvas is the one path no headless run could exercise. If it fails here,
+      // the same pipeline drawn to a texture still says whether WebGPU itself works.
+      if (!ok && mode.id === "typegpu-webgpu" && !texture) {
+        await runMode(n, { ...mode, id: "typegpu-webgpu-texture", query: "mode=webgpu&target=texture" })
       }
     }
   }

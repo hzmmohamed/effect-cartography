@@ -437,11 +437,18 @@ The page:
 - adds `frameCost` for the two TypeGPU modes (30 frames, each timed until the
   GPU has finished it, so below the 16.7 ms floor) and `evaluate` (compute
   against JavaScript);
+- falls back to drawing WebGPU into a texture if the overlay canvas fails or
+  draws nothing (`typegpu-webgpu-texture`), so a presentation problem is told
+  apart from WebGPU not working;
 - writes `experiments/typegpu/results-hazel.json`.
 
 **Measured:** `node typegpu/check-remote.ts` drives the same page headlessly in
 its quick mode (5,000 stops) in 30 s; all five modes start and draw pixels,
-and the results file arrives.
+and the results file arrives. With `--canvas` the overlay path fails here, as
+expected of software WebGPU, and the fallback draws 104,567 pixels.
+
+**Not verified anywhere yet:** WebGPU presenting to the overlay canvas. No
+headless run can do it, so hazel's is the first.
 
 ## Verdict and recommendation
 

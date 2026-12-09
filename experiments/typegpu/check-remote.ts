@@ -1,11 +1,13 @@
 /**
  * Headless check that the remote runner works end to end, in its quick mode:
  *
- *   node typegpu/check-remote.ts
+ *   node typegpu/check-remote.ts [--canvas]
  *
  * Starts serve-remote.ts on a free port, opens remote.html?quick&auto in
  * headless Chromium (software WebGL and WebGPU, WebGPU to a texture) and
- * prints what came back. Writes typegpu/results-quick.json.
+ * prints what came back. Writes typegpu/results-quick.json. `--canvas` leaves
+ * WebGPU on the overlay canvas, as on a real GPU: here that path fails (software
+ * WebGPU cannot present) and the runner's fallback to a texture is what is checked.
  */
 import { spawn } from "node:child_process"
 import { readFileSync } from "node:fs"
@@ -30,7 +32,7 @@ try {
   })
   const page = await browser.newPage({ viewport: { width: 1300, height: 1400 } })
   page.on("pageerror", (e) => log("page error:", String(e).slice(0, 300)))
-  await withTimeout("goto", 30_000, page.goto(`http://localhost:${port}/typegpu/remote.html?quick&auto&target=texture`))
+  await withTimeout("goto", 30_000, page.goto(`http://localhost:${port}/typegpu/remote.html?quick&auto${process.argv.includes("--canvas") ? "" : "&target=texture"}`))
   let last = ""
   const deadline = Date.now() + 270_000
   for (;;) {
