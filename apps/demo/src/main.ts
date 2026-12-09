@@ -20,8 +20,8 @@ const pages = {
   backends: { label: "Backends", make: backendsPage },
   pick: { label: "Pick", make: pickPage },
   validation: { label: "Validation", make: validationPage },
-  targets: { label: "Targets", make: targetsPage },
   tapes: { label: "Tapes", make: tapesPage },
+  targets: { label: "Targets", make: targetsPage },
   bench: { label: "Benchmarks", make: benchPage }
 } as const
 type Key = keyof typeof pages

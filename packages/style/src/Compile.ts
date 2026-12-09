@@ -101,11 +101,11 @@ export interface TargetReport {
 export interface Report {
   readonly layers: ReadonlyArray<LayerReport>
   readonly target: TargetReport
+  /** Set when compiled with `budget`: estimates per layer and in total, each limit pass or over. */
+  readonly budget?: Budget.Report
   readonly state: ReadonlyArray<StateReport>
   /** Feature fields each source's layers read: everything else can be dropped from tiles. */
   readonly fields: Readonly<Record<string, ReadonlyArray<string>>>
-  /** Set when compiled with `budget`: estimates per layer and in total, each limit pass or over. */
-  readonly budget?: Budget.Report
 }
 
 export interface Compiled {
