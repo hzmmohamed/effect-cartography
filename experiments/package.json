@@ -1,0 +1,27 @@
+{
+  "name": "experiments",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc -p tsconfig.json",
+    "probe": "node lib/probe-gpu.ts",
+    "profile": "node profile/run.ts",
+    "spike:gpu-tiers": "node gpu-tiers/run.ts",
+    "spike:labels": "node labels/run.ts",
+    "spike:offscreen": "node offscreen/run.ts"
+  },
+  "dependencies": {
+    "@stagemap/pick": "workspace:*",
+    "@stagemap/style": "workspace:*",
+    "@stagemap/tiles": "workspace:*",
+    "effect": "4.2.1",
+    "maplibre-gl": "6.21.0"
+  },
+  "devDependencies": {
+    "@maplibre/maplibre-gl-style-spec": "27.2.0",
+    "@types/node": "^24.19.4",
+    "playwright-core": "1.65.2",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}
