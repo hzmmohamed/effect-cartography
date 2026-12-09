@@ -168,6 +168,9 @@ importers:
 
   apps/demo:
     dependencies:
+      '@stagemap/pick':
+        specifier: workspace:*
+        version: link:../../packages/pick
       '@stagemap/style':
         specifier: workspace:*
         version: link:../../packages/style

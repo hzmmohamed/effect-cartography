@@ -8,6 +8,7 @@ MapLibre style JSON.
 ```
 packages/style   @stagemap/style: the library (Expr, Source, Layer, Style, Theme, Compile, Evaluate, Runtime, Split, Derivation)
 packages/tiles   @stagemap/tiles: TileService (main thread / Web Worker / HTTP), tiler, clusters, MapLibre bridge
+packages/pick    @stagemap/pick: PickService ("what is under the pointer"): MapLibre, pick tiles in a worker, server index
 apps/demo        Vite site: side-by-side comparison, composition, type safety, benchmarks
 ```
 
@@ -21,9 +22,11 @@ pnpm check            # tsc for library, type-level tests and demo
 pnpm test             # vitest (compiler, algebra, parity with MapLibre's evaluator)
 pnpm bench            # Node benchmarks → apps/demo/src/generated/bench-node.json
 pnpm bench:browser    # headless Chromium (SwiftShader) → bench-browser.json
-pnpm smoke            # drives the Compare and Split pages in headless Chromium
+pnpm smoke            # drives the Compare, Split and Pick pages in headless Chromium
 pnpm bench:tiles      # tile maker per tier (Node) → apps/demo/src/generated/bench-tiles.json
 pnpm bench:split      # Split page placements × tiers (headless Chromium, ≤ 5 min) → bench-split.json
+pnpm bench:pick-tiles # pick tile bytes and make time (Node) → bench-pick-tiles.json
+pnpm bench:pick       # Pick page: main-thread cost, latency, agreement (headless Chromium, ≤ 5 min) → bench-pick.json
 pnpm --filter demo gen:type-errors   # re-captures the tsc messages shown on "Type safety"
 ```
 
@@ -159,6 +162,46 @@ radius = interpolate(zoom, 10→1.5, 16→6) × (0.5 + clamp(riders / capacity, 
   one-off index build, up to 80 ms at 50k). Theme switches take about 33 ms instead
   of 83–100 ms.
 
+## Pick: what is under the pointer
+
+`PickService.pick({ point, zoom, layers })` returns the topmost visible feature,
+`Option<{ layer, source, id, properties }>`, and `PickService.hover` adds
+latest-move-wins hovering on top. Three Layers provide it:
+
+- `Maplibre.layer`: `queryRenderedFeatures` on the main thread, filtered by
+  `Runtime.isVisible`. Nothing leaves the device.
+- `Worker.layer`: pick tiles looked up in a Web Worker. The page posts the
+  pointer and gets an id back. The tiles are made in the worker from the
+  `TileService` (nothing leaves the device), or fetched from the server (tile
+  requests only).
+- `Server.layer`: a `flatbush` index per tile on the server, for clicks on data
+  too big to ship. Every pointer position goes over the network.
+
+**Pick tiles** are id rasters made from the vector tiles the map draws:
+
+- **Resolution and zoom.** One pixel per screen pixel, at quarter zoom levels.
+  Positions are exact to about half a pixel, and the radius and width are
+  evaluated up to ⅛ zoom away (±9%).
+- **Overlaps.** Each pixel keeps the topmost feature of each visibility class:
+  same layer, same values of the fields its state-dependent `visibleWhen`
+  reads. A route filter therefore reveals the stop beneath, and never misses one.
+- **Encoding.** A trie palette, run-length pixels with copy-the-row-above runs,
+  then gzip.
+- **Cache key.** `pick/<spec hash>/<tier>/<dataset>/<z>/<x>/<y>@<level>`. State
+  is evaluated at lookup, so a tile is the same for every user and the server
+  sends it `immutable`.
+
+**What the numbers say** (Pick page):
+
+- `queryRenderedFeatures` costs 0.3–0.7 ms per move, with a worst case of
+  6–7 ms. The worker costs about 0.04 ms per move, and its worst case is 0.3 ms.
+- Pick tiles weigh about as much as gzipped vector tiles (40 KB at 50k stops,
+  120 KB at 500k, at z14).
+- Pick tiles disagree with MapLibre at 9–12% of hit points, nearly all within a
+  pixel of a circle's edge.
+- The server index is within 0.5–2% of MapLibre but needs 2–3 ms per pick even
+  over loopback.
+
 ## Limits of the POC
 
 - `Compile` emits GeoJSON sources; tiles come from `@stagemap/tiles` via a custom
@@ -170,4 +213,8 @@ radius = interpolate(zoom, 10→1.5, 16→6) × (0.5 + clamp(riders / capacity, 
   nearest stop. Zoom curves can only combine when their stops match.
 - A paint-only `visibleWhen` hides features but keeps them in the tiles: labels
   still take collision space, and hit-testing goes through `Runtime.isVisible`.
+- Pick tiles read a neighbour tile only when their own features reach past the
+  tile buffer. A wide feature next to a tile with only small features is missed
+  there. Status in a `visibleWhen` is seen at its initial value by the worker
+  and the server.
 - No effect-ui integration yet. `Runtime` is the seam where a `Mount` would sit.

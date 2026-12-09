@@ -3,6 +3,7 @@ import "./styles.css"
 import { benchPage } from "./pages/bench.ts"
 import { comparePage } from "./pages/compare.ts"
 import { composePage } from "./pages/compose.ts"
+import { pickPage } from "./pages/pick.ts"
 import { splitPage } from "./pages/split.ts"
 import { typesPage } from "./pages/types.ts"
 import { validationPage } from "./pages/validation.ts"
@@ -13,6 +14,7 @@ const pages = {
   compose: { label: "Compose & evolve", make: composePage },
   types: { label: "Type safety", make: typesPage },
   split: { label: "Split", make: splitPage },
+  pick: { label: "Pick", make: pickPage },
   validation: { label: "Validation", make: validationPage },
   bench: { label: "Benchmarks", make: benchPage }
 } as const
