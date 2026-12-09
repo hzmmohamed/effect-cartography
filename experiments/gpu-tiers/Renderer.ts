@@ -76,6 +76,10 @@ export const make = (gl: WebGL2RenderingContext, compiled: Compiled, palette: Pa
   const program = gl.createProgram()!
   gl.attachShader(program, shader(gl.VERTEX_SHADER, compiled.vertex))
   gl.attachShader(program, shader(gl.FRAGMENT_SHADER, compiled.fragment))
+  // Attribute 0 must not be instanced: ANGLE's OpenGL backend on Mesa (Intel
+  // Iris Xe, Chrome 157) drew nothing at all when it was, while SwiftShader
+  // drew fine. Pin the one per-vertex attribute there.
+  if (compiled.instanced) gl.bindAttribLocation(program, 0, "a_corner")
   gl.linkProgram(program)
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(String(gl.getProgramInfoLog(program)))
   const u = (name: string) => gl.getUniformLocation(program, name)
@@ -132,6 +136,15 @@ export const make = (gl: WebGL2RenderingContext, compiled: Compiled, palette: Pa
         gl.vertexAttribDivisor(loc, compiled.instanced ? 1 : 0)
       }
       column("a_pos", columns.positions, 2)
+      if (compiled.instanced) {
+        const corners = gl.createBuffer()!
+        buffers.push(corners)
+        gl.bindBuffer(gl.ARRAY_BUFFER, corners)
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 1, 2, 3]), gl.STATIC_DRAW)
+        gl.enableVertexAttribArray(0)
+        gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0)
+        gl.vertexAttribDivisor(0, 0)
+      }
       for (const [name, data] of Object.entries(columns.attributes)) column(name, data, 1)
       if (!compiled.instanced) {
         const indices = new Uint32Array(count * 6)

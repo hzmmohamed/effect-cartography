@@ -169,9 +169,37 @@ const scenarios: Record<string, () => Promise<unknown>> = {
   }
 }
 
+/**
+ * How many pixels differ from the background, read back from the frame the map
+ * just drew (a custom layer on top, so it works in every mode). A blank
+ * result means the renderer drew nothing on this GPU: its timings are void.
+ */
+let probe: ((gl: WebGL2RenderingContext) => void) | undefined
+const drawn = () =>
+  new Promise<number>((resolve) => {
+    if (!map.getLayer("probe")) {
+      map.addLayer({ id: "probe", type: "custom", render: (gl) => probe?.(gl as WebGL2RenderingContext) })
+    }
+    probe = (gl) => {
+      probe = undefined
+      const w = gl.drawingBufferWidth
+      const h = gl.drawingBufferHeight
+      const px = new Uint8Array(w * h * 4)
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px)
+      const counts = new Map<number, number>()
+      for (let i = 0; i < px.length; i += 4) {
+        const k = (px[i]! << 16) | (px[i + 1]! << 8) | px[i + 2]!
+        counts.set(k, (counts.get(k) ?? 0) + 1)
+      }
+      const background = Math.max(...counts.values())
+      resolve(w * h - background)
+    }
+    map.triggerRepaint()
+  })
+
 declare global {
   interface Window {
-    __spike: { start: Promise<void>; run(name: string): Promise<unknown>; info(): unknown }
+    __spike: { start: Promise<void>; run(name: string): Promise<unknown>; info(): unknown; drawn(): Promise<number> }
   }
 }
-window.__spike = { start, run: (name) => scenarios[name]!(), info: () => driver.info ?? null }
+window.__spike = { start, run: (name) => scenarios[name]!(), info: () => driver.info ?? null, drawn }

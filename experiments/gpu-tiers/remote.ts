@@ -7,7 +7,7 @@
  * It measures less than run.ts (no CDP trace, so no worker or GPU-process
  * busy time) but on hardware that matters: time to idle and frame gaps.
  */
-type Spike = { start: Promise<void>; run(name: string): Promise<Record<string, Array<number>>>; info(): unknown }
+type Spike = { start: Promise<void>; run(name: string): Promise<Record<string, Array<number>>>; info(): unknown; drawn(): Promise<number> }
 
 const counts = new URLSearchParams(location.search).has("quick") ? [5_000] : [50_000, 200_000]
 const modes = [
@@ -57,6 +57,7 @@ const run = async () => {
   $<HTMLButtonElement>("go").disabled = true
   const rows: Array<Record<string, unknown>> = []
   const infos: Record<string, unknown> = {}
+  const drawnPixels: Record<string, number> = {}
   const t0 = performance.now()
   for (const n of counts) {
     for (const mode of modes) {
@@ -88,6 +89,12 @@ const run = async () => {
           medianMs: q.median, maxMs: q.max, samples: q.n,
           longTasks: tasks.length, longestTaskMs: tasks.length ? Math.max(...tasks) : 0, error
         }
+        if (scenario === "load") {
+          // did this renderer draw anything on this GPU? if not, its timings are void
+          const pixels = await within("drawn", 10_000, spike.drawn()).catch(() => -1)
+          drawnPixels[`${mode.id}@${n}`] = pixels
+          if (pixels === 0) addRow([n, mode.id, "DREW NOTHING: timings void", NaN, NaN, 0, 0, 0])
+        }
         rows.push(row)
         addRow([n, mode.id, `${scenario}${error ? " (failed)" : ""}`, q.median, q.max, q.n, tasks.length, row.longestTaskMs])
       }
@@ -101,6 +108,7 @@ const run = async () => {
     viewport: [innerWidth, innerHeight],
     totalSeconds: Math.round((performance.now() - t0) / 1000),
     compiledLayer: infos,
+    drawnPixels,
     rows
   }
   say("Sending results…")

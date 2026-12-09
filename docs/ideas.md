@@ -347,17 +347,22 @@ what is shown.
 
 | | MapLibre 50k | shader 50k | instanced 50k | MapLibre 200k | shader 200k | instanced 200k |
 |---|---|---|---|---|---|---|
-| load | 1,313 ms | 83 ms | 43 ms | 4,999 ms | 152 ms | 132 ms |
+| load | 1,313 ms | 83 ms | ~~43 ms~~ | 4,999 ms | 152 ms | 132 ms |
 | route filter | 397 ms | 16.7 ms | 16.7 ms | 1,468 ms | 16.7 ms | 16.5 ms |
 | theme switch | 399 ms | 33 ms | 33 ms | 1,483 ms | 33 ms | 33 ms |
 | select a stop (max) | 80 ms | 17 ms | 17 ms | 222 ms | 17 ms | 18 ms |
 | pan (frame gap) | 16.7 ms | 16.7 ms | 16.7 ms | 16.7 ms | 16.7 ms | 16.7 ms |
 
-- **The result holds on hardware, and grows with size:** 16–31× on load, 24×
+- **The result holds on hardware (non-instanced), and grows with size:** 16–31× on load, 24×
   on a filter and 12× on a theme switch at 50k; 33–38×, 88× and 45× at 200k.
   Filters and theme switches finish within one or two frames at both sizes.
-- **Instancing works on real hardware** (unlike SwiftShader) and halves load at
-  50k; at 200k the two are close.
+- **The instanced columns are void.** The map showed nothing during the
+  instanced runs on hazel, so those timings measured an empty draw. SwiftShader
+  drew the same mode fine. Likely cause: every attribute was instanced,
+  including attribute 0, which ANGLE's OpenGL backend on Mesa doesn't draw. The
+  spike now pins a per-vertex corner attribute to location 0, and the runner
+  checks that each mode drew pixels (`drawnPixels`) before trusting its timings.
+  Re-run pending.
 - **Main thread:** MapLibre's load is one 1.2 s task at 200k and selecting a
   stop costs a 207 ms task; the shader has no long task after load.
 - **Not shown here:** only the data layer was drawn (no basemap or labels);

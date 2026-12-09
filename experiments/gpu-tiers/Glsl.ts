@@ -203,6 +203,7 @@ ${usesStatus ? "uniform highp usampler2D u_status;\nuniform int u_statusWidth;" 
 ${[...state.values()].map((s) => `uniform float ${s.uniform};`).join("\n")}
 ${[...tokens].map((t) => `uniform vec4 u_t_${ident(t)};`).join("\n")}
 in vec2 a_pos;
+${instanced ? "// per-vertex, bound to location 0: some drivers draw nothing when every attribute is instanced\nin float a_corner;" : ""}
 ${[...attributes.values()].map((a) => `in float ${a.name};`).join("\n")}
 flat out vec4 v_color;
 flat out vec4 v_stroke;
@@ -216,7 +217,7 @@ ${lines.join("\n")}
   // premultiplied, as MapLibre blends
   v_color = vec4(v_color.rgb * v_color.a, v_color.a) * opacity;
   v_stroke = vec4(v_stroke.rgb * v_stroke.a, v_stroke.a) * strokeOpacity;
-  vec2 corner = corners[${instanced ? "gl_VertexID" : "gl_VertexID % 4"}];
+  vec2 corner = corners[${instanced ? "int(a_corner)" : "gl_VertexID % 4"}];
   v_extrude = corner;
   vec4 centre = u_matrix * vec4(a_pos, 0.0, 1.0);
   float size = v_radius + v_strokeWidth + 1.0;
