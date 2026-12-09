@@ -1,4 +1,10 @@
-# stagemap: typed, staged map styles on Effect (POC)
+# effect-cartography: typed, staged map styles on Effect (POC)
+
+**Live demo: https://hzmmohamed.github.io/effect-cartography/** (a static build:
+options that need the dev server, such as the HTTP tile server and server
+picking, are hidden there; run `pnpm dev` for everything). The packages still
+use the working name `@stagemap/*`.
+
 
 A proof of concept for writing MapLibre styles as **typed values with an algebra**
 instead of JSON. The style is a tree of Effect-friendly data; a compiler decides

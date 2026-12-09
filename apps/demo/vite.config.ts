@@ -49,6 +49,8 @@ const backends = () => ({
 })
 
 export default defineConfig({
+  // "/" for dev; the GitHub Pages build sets STAGEMAP_BASE=/effect-cartography/
+  base: process.env.STAGEMAP_BASE ?? "/",
   plugins: [tiles(), backends()],
   // MapLibre 6 loads its worker relative to its own module; pre-bundling breaks that URL.
   optimizeDeps: { exclude: ["maplibre-gl"] },

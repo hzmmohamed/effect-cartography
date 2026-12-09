@@ -20,12 +20,12 @@ const saved = Object.values(import.meta.glob("../generated/bench-backends.json",
   | { generatedAt: string; userAgent: string; rows: Array<Row> }
   | undefined
 
-const primaries: ReadonlyArray<readonly [Primary, string]> = [
+const primaries: ReadonlyArray<readonly [Primary, string]> = ([
   ["pmtiles", "PMTiles: pre-styled, static file"],
   ["flatgeobuf", "FlatGeobuf: raw features, tiled in the page"],
   ["xyz", "XYZ via TileJSON: someone else's server (raw)"],
   ["live", "Live tile server (/tiles)"]
-]
+] as const).filter(([p]) => import.meta.env.DEV || (p !== "xyz" && p !== "live")) // a static build has no servers
 const label = (p: Primary) => primaries.find(([k]) => k === p)?.[1].split(":")[0] ?? p
 const kb = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : b >= 1024 ? `${(b / 1024).toFixed(b >= 10_240 ? 0 : 1)} KB` : `${b} B`)
 const median = (xs: ReadonlyArray<number>) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]! : 0)
@@ -143,6 +143,10 @@ export const backendsPage = () => {
   // the generated Schema, fetched from the local XYZ server at run time
   let generated = "Fetching TileJSON…"
   const showSchema = async () => {
+    if (!import.meta.env.DEV) {
+      generated = "// The XYZ/TileJSON server runs only under the dev server (pnpm dev).\n// The codegen tab shows the same Schema, generated ahead of time."
+      return schemaView.refresh()
+    }
     const urls = ["stops", "routes"].map((source) => tilejsonUrl({ dataset: String(state.dataset), source }))
     generated = await Effect.runPromise(Effect.forEach(urls, (u) => Xyz.fetchTileJSON(u)).pipe(
       Effect.map((docs) => Xyz.codegen({ ...docs[0]!, vector_layers: docs.flatMap((d) => d.vector_layers ?? []), tilestats: { layers: docs.flatMap((d) => d.tilestats?.layers ?? []) } }, { from: urls.join(", ") })),

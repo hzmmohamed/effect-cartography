@@ -14,6 +14,7 @@
     "smoke": "pnpm --filter demo smoke",
     "bench:tiles": "pnpm --filter demo bench:tiles",
     "bench:split": "pnpm --filter demo bench:split",
-    "bench:backends": "pnpm --filter demo bench:backends"
+    "bench:backends": "pnpm --filter demo bench:backends",
+    "deploy:pages": "scripts/deploy-pages.sh"
   }
 }

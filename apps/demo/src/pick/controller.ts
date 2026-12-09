@@ -14,12 +14,12 @@ import { pickLayers, tier, type WorkerInit } from "./spec.ts"
 
 export type Impl = "maplibre" | "tiles-local" | "tiles-http" | "server"
 
-export const impls: ReadonlyArray<readonly [Impl, string]> = [
+export const impls: ReadonlyArray<readonly [Impl, string]> = ([
   ["maplibre", "MapLibre queryRenderedFeatures (main thread)"],
   ["tiles-local", "Pick tiles made in a worker, looked up there"],
   ["tiles-http", "Pick tiles made by the server, looked up in a worker"],
   ["server", "Server index: every pointer position over HTTP"]
-]
+] as const).filter(([i]) => (import.meta as { env?: { DEV?: boolean } }).env?.DEV !== false || (i !== "tiles-http" && i !== "server")) // a static build has no pick server
 
 const spawn = () => new Worker(new URL("./worker.ts", import.meta.url), { type: "module" })
 

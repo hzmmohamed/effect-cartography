@@ -1,4 +1,7 @@
 import "maplibre-gl/dist/maplibre-gl.css"
+import { setWorkerUrl } from "maplibre-gl"
+// MapLibre finds its worker next to its own module; once bundled it isn't there, so emit it and say where
+import maplibreWorker from "maplibre-gl/dist/maplibre-gl-worker.mjs?url"
 import "./styles.css"
 import { backendsPage } from "./pages/backends.ts"
 import { benchPage } from "./pages/bench.ts"
@@ -24,6 +27,8 @@ const pages = {
 } as const
 type Key = keyof typeof pages
 
+setWorkerUrl(maplibreWorker)
+
 const main = h("main")
 const nav = h("nav", {}, ...Object.entries(pages).map(([k, p]) => h("a", { href: `#${k}`, "data-k": k }, p.label)))
 const built: Partial<Record<Key, HTMLElement>> = {}
@@ -42,10 +47,23 @@ const route = () => {
   built[key]!.hidden = false
 }
 
+// GitHub Pages serves the built site: say what needs the dev server instead of failing silently
+const staticNote = import.meta.env.DEV
+  ? null
+  : h("p", { class: "static-note" },
+    "Static build: options that need the dev server (the HTTP tile server, server picking, the XYZ endpoint, the fallback to a live server) are hidden. Clone the repo and run ",
+    h("code", {}, "pnpm dev"),
+    " for everything.")
+
 document.body.append(
   h("header", { class: "top" },
-    h("div", {}, h("h1", {}, "stagemap"), h("p", {}, "Typed, staged map styles on Effect, compiled to MapLibre. A proof of concept.")),
+    h("div", {},
+      h("h1", {}, "effect-cartography"),
+      h("p", {}, "Typed, staged map styles on Effect, compiled to MapLibre. A proof of concept (packages: ",
+        h("code", {}, "@stagemap/*"), ") · ",
+        h("a", { href: "https://github.com/hzmmohamed/effect-cartography" }, "source"))),
     nav),
+  ...(staticNote ? [staticNote] : []),
   main)
 addEventListener("hashchange", route)
 route()

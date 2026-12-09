@@ -17,12 +17,12 @@ const saved = Object.values(import.meta.glob("../generated/bench-split.json", { 
   | { generatedAt: string; userAgent: string; rows: Array<Row> }
   | undefined
 
-const placements: ReadonlyArray<readonly [Placement, string]> = [
+const placements: ReadonlyArray<readonly [Placement, string]> = ([
   ["main", "Main thread"],
   ["worker", "Web Worker"],
   ["http", "HTTP server (Vite dev)"],
   ["geojson", "Baseline: GeoJSON in MapLibre"]
-]
+] as const).filter(([p]) => import.meta.env.DEV || p !== "http") // a static build has no tile server
 const tierLabels: ReadonlyArray<readonly [Tier, string]> = [
   ["raw", "Raw: fields as-is"],
   ["derived", "Derived: + derivations, clusters"],

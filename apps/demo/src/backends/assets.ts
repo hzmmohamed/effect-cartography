@@ -13,10 +13,13 @@ export const tilesets = ["stops", "routes"] as const
  */
 export const version = Backend.planVersion(plans)
 
+/** The site's base path ("/" in dev, "/<repo>/" on GitHub Pages); "/" when imported from Node scripts. */
+const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/"
+
 /** Static files: written to public/backends/ by scripts/gen-backends.ts, served as-is (range requests). */
-export const pmtilesUrl = (r: { readonly dataset: string; readonly source: string }) => `/backends/${r.source}-${r.dataset}.prestyled.pmtiles`
-export const fgbUrl = (r: { readonly dataset: string; readonly source: string }) => `/backends/${r.source}-${r.dataset}.fgb`
-export const manifestUrl = "/backends/manifest.json"
+export const pmtilesUrl = (r: { readonly dataset: string; readonly source: string }) => `${base}backends/${r.source}-${r.dataset}.prestyled.pmtiles`
+export const fgbUrl = (r: { readonly dataset: string; readonly source: string }) => `${base}backends/${r.source}-${r.dataset}.fgb`
+export const manifestUrl = `${base}backends/manifest.json`
 
 /** The local XYZ server (vite.config.ts → ./server.ts): TileJSON per dataset and tileset. */
 export const tilejsonUrl = (r: { readonly dataset: string; readonly source: string }) => `/xyz/${r.dataset}/${r.source}.json`
