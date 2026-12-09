@@ -1,0 +1,15 @@
+/* Split page: map beside its readouts. */
+.split-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .split-layout { grid-template-columns: 1fr; } }
+.readouts {
+  margin: 0; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  display: grid; grid-template-columns: 1fr; gap: 2px; font-size: 14px;
+}
+.readouts dt { color: var(--ink-2); font-size: 12.5px; margin-top: 8px; }
+.readouts dt:first-child { margin-top: 0; }
+.readouts dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.notes { max-width: 900px; padding-left: 20px; color: var(--ink-2); }
+.notes li { margin: 4px 0; }
+.notes code, .reading code { font-size: 12.5px; }
+.reading { max-width: 900px; }
+.reading p, .reading li { color: var(--ink-2); }

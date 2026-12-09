@@ -1,0 +1,247 @@
+{
+  "generatedAt": "2026-12-09T13:55:19.262Z",
+  "env": {
+    "node": "v24.22.3",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12700H"
+  },
+  "splitMs": 0.0707,
+  "planBytes": 2172,
+  "baked": [
+    {
+      "property": "__p_stop-dots_circle-radius",
+      "usedBy": [
+        "stop-dots.circle-radius"
+      ],
+      "tokens": []
+    },
+    {
+      "property": "__p_stop-dots_circle-color",
+      "usedBy": [
+        "stop-dots.circle-color"
+      ],
+      "tokens": [
+        "@warning",
+        "@accent",
+        "@ink",
+        "@muted"
+      ]
+    }
+  ],
+  "client": {
+    "raw": {
+      "bytes": 2687,
+      "nodes": 79,
+      "perFeatureNodes": 73
+    },
+    "derived": {
+      "bytes": 2695,
+      "nodes": 79,
+      "perFeatureNodes": 73
+    },
+    "prestyled": {
+      "bytes": 2862,
+      "nodes": 66,
+      "perFeatureNodes": 60
+    }
+  },
+  "rows": [
+    {
+      "stops": 10000,
+      "tier": "raw",
+      "z": 10,
+      "indexMs": 5.4,
+      "cutMsMean": 1.74,
+      "bytesPerTile": 65470,
+      "featuresPerTile": 1164,
+      "clientMsPerTile": 3.976,
+      "geojsonBytes": 2058198
+    },
+    {
+      "stops": 10000,
+      "tier": "raw",
+      "z": 12,
+      "indexMs": 5.4,
+      "cutMsMean": 1.269,
+      "bytesPerTile": 65935,
+      "featuresPerTile": 1159,
+      "clientMsPerTile": 3.397,
+      "geojsonBytes": 2058198
+    },
+    {
+      "stops": 10000,
+      "tier": "raw",
+      "z": 14,
+      "indexMs": 5.4,
+      "cutMsMean": 0.371,
+      "bytesPerTile": 19558,
+      "featuresPerTile": 335,
+      "clientMsPerTile": 0.981,
+      "geojsonBytes": 2058198
+    },
+    {
+      "stops": 10000,
+      "tier": "derived",
+      "z": 10,
+      "indexMs": 24.1,
+      "cutMsMean": 0.026,
+      "bytesPerTile": 157,
+      "featuresPerTile": 3,
+      "clientMsPerTile": 0,
+      "geojsonBytes": 2058198
+    },
+    {
+      "stops": 10000,
+      "tier": "derived",
+      "z": 12,
+      "indexMs": 24.1,
+      "cutMsMean": 0.141,
+      "bytesPerTile": 1343,
+      "featuresPerTile": 27,
+      "clientMsPerTile": 0,
+      "geojsonBytes": 2058198
+    },
+    {
+      "stops": 10000,
+      "tier": "derived",
+      "z": 14,
+      "indexMs": 24.1,
+      "cutMsMean": 0.759,
+      "bytesPerTile": 23513,
+      "featuresPerTile": 335,
+      "clientMsPerTile": 0,
+      "geojsonBytes": 2058198
+    },
+    {
+      "stops": 10000,
+      "tier": "prestyled",
+      "z": 10,
+      "indexMs": 26.7,
+      "cutMsMean": 0.01,
+      "bytesPerTile": 159,
+      "featuresPerTile": 3,
+      "clientMsPerTile": 0,
+      "geojsonBytes": 2058198
+    },
+    {
+      "stops": 10000,
+      "tier": "prestyled",
+      "z": 12,
+      "indexMs": 26.7,
+      "cutMsMean": 0.056,
+      "bytesPerTile": 1185,
+      "featuresPerTile": 27,
+      "clientMsPerTile": 0,
+      "geojsonBytes": 2058198
+    },
+    {
+      "stops": 10000,
+      "tier": "prestyled",
+      "z": 14,
+      "indexMs": 26.7,
+      "cutMsMean": 0.344,
+      "bytesPerTile": 14530,
+      "featuresPerTile": 335,
+      "clientMsPerTile": 0,
+      "geojsonBytes": 2058198
+    },
+    {
+      "stops": 50000,
+      "tier": "raw",
+      "z": 10,
+      "indexMs": 7.6,
+      "cutMsMean": 8.292,
+      "bytesPerTile": 342804,
+      "featuresPerTile": 5784,
+      "clientMsPerTile": 19.172,
+      "geojsonBytes": 10377229
+    },
+    {
+      "stops": 50000,
+      "tier": "raw",
+      "z": 12,
+      "indexMs": 7.6,
+      "cutMsMean": 7.005,
+      "bytesPerTile": 333714,
+      "featuresPerTile": 5757,
+      "clientMsPerTile": 17.756,
+      "geojsonBytes": 10377229
+    },
+    {
+      "stops": 50000,
+      "tier": "raw",
+      "z": 14,
+      "indexMs": 7.6,
+      "cutMsMean": 1.902,
+      "bytesPerTile": 98660,
+      "featuresPerTile": 1674,
+      "clientMsPerTile": 5.243,
+      "geojsonBytes": 10377229
+    },
+    {
+      "stops": 50000,
+      "tier": "derived",
+      "z": 10,
+      "indexMs": 63.1,
+      "cutMsMean": 0.012,
+      "bytesPerTile": 185,
+      "featuresPerTile": 3,
+      "clientMsPerTile": 0,
+      "geojsonBytes": 10377229
+    },
+    {
+      "stops": 50000,
+      "tier": "derived",
+      "z": 12,
+      "indexMs": 63.1,
+      "cutMsMean": 0.045,
+      "bytesPerTile": 1408,
+      "featuresPerTile": 26,
+      "clientMsPerTile": 0,
+      "geojsonBytes": 10377229
+    },
+    {
+      "stops": 50000,
+      "tier": "derived",
+      "z": 14,
+      "indexMs": 63.1,
+      "cutMsMean": 2.774,
+      "bytesPerTile": 112427,
+      "featuresPerTile": 1674,
+      "clientMsPerTile": 0,
+      "geojsonBytes": 10377229
+    },
+    {
+      "stops": 50000,
+      "tier": "prestyled",
+      "z": 10,
+      "indexMs": 80.8,
+      "cutMsMean": 0.007,
+      "bytesPerTile": 180,
+      "featuresPerTile": 3,
+      "clientMsPerTile": 0,
+      "geojsonBytes": 10377229
+    },
+    {
+      "stops": 50000,
+      "tier": "prestyled",
+      "z": 12,
+      "indexMs": 80.8,
+      "cutMsMean": 0.042,
+      "bytesPerTile": 1230,
+      "featuresPerTile": 26,
+      "clientMsPerTile": 0,
+      "geojsonBytes": 10377229
+    },
+    {
+      "stops": 50000,
+      "tier": "prestyled",
+      "z": 14,
+      "indexMs": 80.8,
+      "cutMsMean": 1.53,
+      "bytesPerTile": 68508,
+      "featuresPerTile": 1674,
+      "clientMsPerTile": 0,
+      "geojsonBytes": 10377229
+    }
+  ]
+}

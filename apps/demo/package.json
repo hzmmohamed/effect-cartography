@@ -10,10 +10,13 @@
     "bench:browser": "node scripts/browser-bench.ts",
     "bench:node": "node scripts/bench-node.ts",
     "gen:type-errors": "node scripts/type-errors.ts",
-    "smoke": "node scripts/smoke.ts"
+    "smoke": "node scripts/smoke.ts && node scripts/smoke-split.ts",
+    "bench:tiles": "node scripts/bench-tiles.ts",
+    "bench:split": "node scripts/browser-bench-split.ts"
   },
   "dependencies": {
     "@stagemap/style": "workspace:*",
+    "@stagemap/tiles": "workspace:*",
     "effect": "4.2.1",
     "maplibre-gl": "6.21.0"
   },

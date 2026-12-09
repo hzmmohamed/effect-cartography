@@ -3,6 +3,7 @@ import "./styles.css"
 import { benchPage } from "./pages/bench.ts"
 import { comparePage } from "./pages/compare.ts"
 import { composePage } from "./pages/compose.ts"
+import { splitPage } from "./pages/split.ts"
 import { typesPage } from "./pages/types.ts"
 import { h } from "./ui/dom.ts"
 
@@ -10,6 +11,7 @@ const pages = {
   compare: { label: "Compare", make: comparePage },
   compose: { label: "Compose & evolve", make: composePage },
   types: { label: "Type safety", make: typesPage },
+  split: { label: "Split", make: splitPage },
   bench: { label: "Benchmarks", make: benchPage }
 } as const
 type Key = keyof typeof pages
