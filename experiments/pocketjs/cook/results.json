@@ -1,0 +1,256 @@
+{
+  "pocketjs": "0.17.0",
+  "node": "v24.22.3",
+  "bounds": [
+    31.0757,
+    29.9244,
+    31.3957,
+    30.1644
+  ],
+  "viewport": [
+    480,
+    272
+  ],
+  "rows": [
+    {
+      "stops": 600,
+      "cookMs": 182.6,
+      "slots": 36,
+      "levels": [
+        {
+          "level": 10,
+          "tiles": 4,
+          "textured": 2,
+          "solid": 0,
+          "absent": 2,
+          "bytes": 11379,
+          "rgbaBytes": 524288
+        },
+        {
+          "level": 11,
+          "tiles": 9,
+          "textured": 5,
+          "solid": 0,
+          "absent": 4,
+          "bytes": 25045,
+          "rgbaBytes": 1310720
+        },
+        {
+          "level": 12,
+          "tiles": 20,
+          "textured": 11,
+          "solid": 0,
+          "absent": 9,
+          "bytes": 51547,
+          "rgbaBytes": 2883584
+        },
+        {
+          "level": 13,
+          "tiles": 56,
+          "textured": 34,
+          "solid": 0,
+          "absent": 22,
+          "bytes": 112126,
+          "rgbaBytes": 8912896
+        },
+        {
+          "level": 14,
+          "tiles": 210,
+          "textured": 97,
+          "solid": 0,
+          "absent": 113,
+          "bytes": 248544,
+          "rgbaBytes": 25427968
+        },
+        {
+          "level": 15,
+          "tiles": 810,
+          "textured": 243,
+          "solid": 0,
+          "absent": 567,
+          "bytes": 536454,
+          "rgbaBytes": 63700992
+        }
+      ],
+      "totalBytes": 985095,
+      "totalRgbaBytes": 102760448,
+      "roundTrip": {
+        "tiles": 392,
+        "equal": 392
+      },
+      "core": {
+        "level": 12,
+        "residentTiles": 6,
+        "residentTextureBytes": 399360,
+        "buildCalls": {
+          "loadStyles": 1,
+          "createNode": 8,
+          "setStyle": 8,
+          "insertBefore": 8,
+          "setProp": 15,
+          "uploadTexture": 6,
+          "setImage": 6
+        },
+        "renderMs": 2.9,
+        "wasmMemoryMB": 2.3,
+        "light": {
+          "pixels": 130560,
+          "equal": 130560
+        },
+        "dark": {
+          "pixels": 130560,
+          "equal": 130560
+        },
+        "theme": {
+          "calls": {
+            "loadStyles": 1,
+            "uploadTexture": 6,
+            "setImage": 6,
+            "freeTexture": 6
+          },
+          "ms": 0.4,
+          "bytesUploaded": 399360
+        },
+        "state": {
+          "ms": 0.3,
+          "pixelsTheExactCookDraws": 5660,
+          "pixelsThatDiffer": 633
+        }
+      }
+    },
+    {
+      "stops": 10000,
+      "cookMs": 420,
+      "slots": 37,
+      "levels": [
+        {
+          "level": 10,
+          "tiles": 4,
+          "textured": 3,
+          "solid": 0,
+          "absent": 1,
+          "bytes": 13710,
+          "rgbaBytes": 786432
+        },
+        {
+          "level": 11,
+          "tiles": 9,
+          "textured": 6,
+          "solid": 0,
+          "absent": 3,
+          "bytes": 37407,
+          "rgbaBytes": 1572864
+        },
+        {
+          "level": 12,
+          "tiles": 20,
+          "textured": 12,
+          "solid": 0,
+          "absent": 8,
+          "bytes": 86367,
+          "rgbaBytes": 3145728
+        },
+        {
+          "level": 13,
+          "tiles": 56,
+          "textured": 36,
+          "solid": 0,
+          "absent": 20,
+          "bytes": 191607,
+          "rgbaBytes": 9437184
+        },
+        {
+          "level": 14,
+          "tiles": 210,
+          "textured": 96,
+          "solid": 0,
+          "absent": 114,
+          "bytes": 422035,
+          "rgbaBytes": 25165824
+        },
+        {
+          "level": 15,
+          "tiles": 810,
+          "textured": 261,
+          "solid": 0,
+          "absent": 549,
+          "bytes": 926325,
+          "rgbaBytes": 68419584
+        }
+      ],
+      "totalBytes": 1677451,
+      "totalRgbaBytes": 108527616,
+      "roundTrip": {
+        "tiles": 414,
+        "equal": 414
+      }
+    },
+    {
+      "stops": 50000,
+      "cookMs": 1430.3,
+      "slots": 37,
+      "levels": [
+        {
+          "level": 10,
+          "tiles": 4,
+          "textured": 2,
+          "solid": 0,
+          "absent": 2,
+          "bytes": 9693,
+          "rgbaBytes": 524288
+        },
+        {
+          "level": 11,
+          "tiles": 9,
+          "textured": 6,
+          "solid": 0,
+          "absent": 3,
+          "bytes": 36459,
+          "rgbaBytes": 1572864
+        },
+        {
+          "level": 12,
+          "tiles": 20,
+          "textured": 11,
+          "solid": 0,
+          "absent": 9,
+          "bytes": 103858,
+          "rgbaBytes": 2883584
+        },
+        {
+          "level": 13,
+          "tiles": 56,
+          "textured": 33,
+          "solid": 0,
+          "absent": 23,
+          "bytes": 259919,
+          "rgbaBytes": 8650752
+        },
+        {
+          "level": 14,
+          "tiles": 210,
+          "textured": 100,
+          "solid": 0,
+          "absent": 110,
+          "bytes": 608165,
+          "rgbaBytes": 26214400
+        },
+        {
+          "level": 15,
+          "tiles": 810,
+          "textured": 279,
+          "solid": 0,
+          "absent": 531,
+          "bytes": 1522774,
+          "rgbaBytes": 73138176
+        }
+      ],
+      "totalBytes": 2540868,
+      "totalRgbaBytes": 112984064,
+      "roundTrip": {
+        "tiles": 431,
+        "equal": 431
+      }
+    }
+  ]
+}
