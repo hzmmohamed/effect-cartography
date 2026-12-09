@@ -1,0 +1,376 @@
+{
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2), OpenGL ES 3.2)",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+  "devicePixelRatio": 1.25,
+  "viewport": [
+    1494,
+    726
+  ],
+  "totalSeconds": 58,
+  "compiledLayer": {
+    "gpu": {
+      "tiers": {
+        "constant": 10,
+        "zoom": 1,
+        "attribute": 4,
+        "status": 3,
+        "state": 2,
+        "theme": 9
+      },
+      "attributes": [
+        "a_load:num",
+        "a_mode:enum",
+        "a_route:enum"
+      ],
+      "vertexShaderBytes": 1924
+    },
+    "gpu-instanced": {
+      "tiers": {
+        "constant": 10,
+        "zoom": 1,
+        "attribute": 4,
+        "status": 3,
+        "state": 2,
+        "theme": 9
+      },
+      "attributes": [
+        "a_load:num",
+        "a_mode:enum",
+        "a_route:enum"
+      ],
+      "vertexShaderBytes": 1912
+    }
+  },
+  "rows": [
+    {
+      "stops": 50000,
+      "mode": "maplibre",
+      "scenario": "load",
+      "measure": "to idle",
+      "medianMs": 1312.7999999970198,
+      "maxMs": 1312.7999999970198,
+      "samples": 1,
+      "longTasks": 1,
+      "longestTaskMs": 160
+    },
+    {
+      "stops": 50000,
+      "mode": "maplibre",
+      "scenario": "filter",
+      "measure": "to idle",
+      "medianMs": 397.3999999985099,
+      "maxMs": 416.30000000447035,
+      "samples": 6,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 50000,
+      "mode": "maplibre",
+      "scenario": "theme",
+      "measure": "to idle",
+      "medianMs": 399.19999999552965,
+      "maxMs": 410.79999999701977,
+      "samples": 6,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 50000,
+      "mode": "maplibre",
+      "scenario": "select",
+      "measure": "to idle",
+      "medianMs": 16.600000001490116,
+      "maxMs": 80.29999999701977,
+      "samples": 20,
+      "longTasks": 1,
+      "longestTaskMs": 64
+    },
+    {
+      "stops": 50000,
+      "mode": "maplibre",
+      "scenario": "pan",
+      "measure": "frame gap",
+      "medianMs": 16.700000000000728,
+      "maxMs": 16.80000000000291,
+      "samples": 90,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 50000,
+      "mode": "gpu",
+      "scenario": "load",
+      "measure": "to idle",
+      "medianMs": 82.89999999850988,
+      "maxMs": 82.89999999850988,
+      "samples": 1,
+      "longTasks": 1,
+      "longestTaskMs": 107
+    },
+    {
+      "stops": 50000,
+      "mode": "gpu",
+      "scenario": "filter",
+      "measure": "to idle",
+      "medianMs": 16.700000002980232,
+      "maxMs": 17.5,
+      "samples": 6,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 50000,
+      "mode": "gpu",
+      "scenario": "theme",
+      "measure": "to idle",
+      "medianMs": 33.20000000298023,
+      "maxMs": 33.5,
+      "samples": 6,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 50000,
+      "mode": "gpu",
+      "scenario": "select",
+      "measure": "to idle",
+      "medianMs": 16.69999999552965,
+      "maxMs": 17.299999997019768,
+      "samples": 20,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 50000,
+      "mode": "gpu",
+      "scenario": "pan",
+      "measure": "frame gap",
+      "medianMs": 16.699999999999818,
+      "maxMs": 16.800000000000182,
+      "samples": 90,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 50000,
+      "mode": "gpu-instanced",
+      "scenario": "load",
+      "measure": "to idle",
+      "medianMs": 42.5,
+      "maxMs": 42.5,
+      "samples": 1,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 50000,
+      "mode": "gpu-instanced",
+      "scenario": "filter",
+      "measure": "to idle",
+      "medianMs": 16.69999999552965,
+      "maxMs": 16.899999998509884,
+      "samples": 6,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 50000,
+      "mode": "gpu-instanced",
+      "scenario": "theme",
+      "measure": "to idle",
+      "medianMs": 33.19999999552965,
+      "maxMs": 33.400000005960464,
+      "samples": 6,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 50000,
+      "mode": "gpu-instanced",
+      "scenario": "select",
+      "measure": "to idle",
+      "medianMs": 16.600000001490116,
+      "maxMs": 17.100000001490116,
+      "samples": 20,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 50000,
+      "mode": "gpu-instanced",
+      "scenario": "pan",
+      "measure": "frame gap",
+      "medianMs": 16.699999999999818,
+      "maxMs": 16.800000000000182,
+      "samples": 90,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 200000,
+      "mode": "maplibre",
+      "scenario": "load",
+      "measure": "to idle",
+      "medianMs": 4999.19999999553,
+      "maxMs": 4999.19999999553,
+      "samples": 1,
+      "longTasks": 1,
+      "longestTaskMs": 1219
+    },
+    {
+      "stops": 200000,
+      "mode": "maplibre",
+      "scenario": "filter",
+      "measure": "to idle",
+      "medianMs": 1468.1999999955297,
+      "maxMs": 1597.7000000029802,
+      "samples": 6,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 200000,
+      "mode": "maplibre",
+      "scenario": "theme",
+      "measure": "to idle",
+      "medianMs": 1483,
+      "maxMs": 1699.3999999985099,
+      "samples": 6,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 200000,
+      "mode": "maplibre",
+      "scenario": "select",
+      "measure": "to idle",
+      "medianMs": 16.200000002980232,
+      "maxMs": 221.90000000596046,
+      "samples": 20,
+      "longTasks": 1,
+      "longestTaskMs": 207
+    },
+    {
+      "stops": 200000,
+      "mode": "maplibre",
+      "scenario": "pan",
+      "measure": "frame gap",
+      "medianMs": 16.700000000000728,
+      "maxMs": 16.799999999999272,
+      "samples": 90,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 200000,
+      "mode": "gpu",
+      "scenario": "load",
+      "measure": "to idle",
+      "medianMs": 151.79999999701977,
+      "maxMs": 151.79999999701977,
+      "samples": 1,
+      "longTasks": 1,
+      "longestTaskMs": 144
+    },
+    {
+      "stops": 200000,
+      "mode": "gpu",
+      "scenario": "filter",
+      "measure": "to idle",
+      "medianMs": 16.700000002980232,
+      "maxMs": 18.100000001490116,
+      "samples": 6,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 200000,
+      "mode": "gpu",
+      "scenario": "theme",
+      "measure": "to idle",
+      "medianMs": 33.100000001490116,
+      "maxMs": 34.79999999701977,
+      "samples": 6,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 200000,
+      "mode": "gpu",
+      "scenario": "select",
+      "measure": "to idle",
+      "medianMs": 16.600000001490116,
+      "maxMs": 17.400000005960464,
+      "samples": 20,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 200000,
+      "mode": "gpu",
+      "scenario": "pan",
+      "measure": "frame gap",
+      "medianMs": 16.699999999999818,
+      "maxMs": 16.799999999999955,
+      "samples": 90,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 200000,
+      "mode": "gpu-instanced",
+      "scenario": "load",
+      "measure": "to idle",
+      "medianMs": 132.09999999403954,
+      "maxMs": 132.09999999403954,
+      "samples": 1,
+      "longTasks": 1,
+      "longestTaskMs": 128
+    },
+    {
+      "stops": 200000,
+      "mode": "gpu-instanced",
+      "scenario": "filter",
+      "measure": "to idle",
+      "medianMs": 16.5,
+      "maxMs": 17.700000002980232,
+      "samples": 6,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 200000,
+      "mode": "gpu-instanced",
+      "scenario": "theme",
+      "measure": "to idle",
+      "medianMs": 32.900000005960464,
+      "maxMs": 34.30000000447035,
+      "samples": 6,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 200000,
+      "mode": "gpu-instanced",
+      "scenario": "select",
+      "measure": "to idle",
+      "medianMs": 16.600000001490116,
+      "maxMs": 17.5,
+      "samples": 20,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    {
+      "stops": 200000,
+      "mode": "gpu-instanced",
+      "scenario": "pan",
+      "measure": "frame gap",
+      "medianMs": 16.699999999999818,
+      "maxMs": 16.800000000000182,
+      "samples": 90,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    }
+  ]
+}

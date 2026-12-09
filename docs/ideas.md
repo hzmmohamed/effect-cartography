@@ -337,6 +337,32 @@ data becomes an attribute set once, and app state becomes a class on a
 container. The type error "this layout property reads state" has the same
 shape as "this value would force a re-render of every row". Untested.
 
+## Update: the shader spike on a real GPU
+
+Run on hazel (Intel Iris Xe, Mesa, Chrome 157, DPR 1.25) with
+`experiments/gpu-tiers/remote.html`, one run per row; raw numbers in
+`experiments/gpu-tiers/results-hazel.json`. Times are to `idle`, so the shader
+rows sit on the frame floor (16.7 ms = one frame): its real gain is at least
+what is shown.
+
+| | MapLibre 50k | shader 50k | instanced 50k | MapLibre 200k | shader 200k | instanced 200k |
+|---|---|---|---|---|---|---|
+| load | 1,313 ms | 83 ms | 43 ms | 4,999 ms | 152 ms | 132 ms |
+| route filter | 397 ms | 16.7 ms | 16.7 ms | 1,468 ms | 16.7 ms | 16.5 ms |
+| theme switch | 399 ms | 33 ms | 33 ms | 1,483 ms | 33 ms | 33 ms |
+| select a stop (max) | 80 ms | 17 ms | 17 ms | 222 ms | 17 ms | 18 ms |
+| pan (frame gap) | 16.7 ms | 16.7 ms | 16.7 ms | 16.7 ms | 16.7 ms | 16.7 ms |
+
+- **The result holds on hardware, and grows with size:** 16–31× on load, 24×
+  on a filter and 12× on a theme switch at 50k; 33–38×, 88× and 45× at 200k.
+  Filters and theme switches finish within one or two frames at both sizes.
+- **Instancing works on real hardware** (unlike SwiftShader) and halves load at
+  50k; at 200k the two are close.
+- **Main thread:** MapLibre's load is one 1.2 s task at 200k and selecting a
+  stop costs a 207 ms task; the shader has no long task after load.
+- **Not shown here:** only the data layer was drawn (no basemap or labels);
+  worker time isn't measured by the remote runner; one integrated GPU, one run.
+
 ## Recommendation
 
 1. **Do now, a day:** the property diff for theme and other restyles (idea 3).
