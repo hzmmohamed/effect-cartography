@@ -10,6 +10,7 @@ import { composePage } from "./pages/compose.ts"
 import { gpuPage } from "./pages/gpu.ts"
 import { pickPage } from "./pages/pick.ts"
 import { splitPage } from "./pages/split.ts"
+import { tapesPage } from "./pages/tapes.ts"
 import { targetsPage } from "./pages/targets.ts"
 import { typesPage } from "./pages/types.ts"
 import { validationPage } from "./pages/validation.ts"
@@ -23,6 +24,7 @@ const pages = {
   backends: { label: "Backends", make: backendsPage },
   pick: { label: "Pick", make: pickPage },
   validation: { label: "Validation", make: validationPage },
+  tapes: { label: "Tapes", make: tapesPage },
   targets: { label: "Targets", make: targetsPage },
   gpu: { label: "GPU", make: gpuPage },
   bench: { label: "Benchmarks", make: benchPage }

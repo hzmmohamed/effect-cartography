@@ -17,6 +17,7 @@
     "@maplibre/maplibre-gl-style-spec": "^27"
   },
   "devDependencies": {
+    "@types/node": "^24.19.4",
     "@maplibre/maplibre-gl-style-spec": "27.2.0",
     "typescript": "7.0.2",
     "vitest": "5.1.2"

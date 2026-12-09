@@ -1,0 +1,79 @@
+0 > load(routes) ← routes@2000 (12 features, 8aceb057c80da84f)
+0 > load(stops) ← stops@2000 (2000 features, e2bae7e7c0d0207d)
+0 < setData(routes) ← 12 features
+0 < setData(stops) ← 2000 features
+30 > pointer move 420,300
+30 > setStatus(stops/R1-3) ← status.Hovered
+30 < setFilter(stop-dots) ← ["!",["in",["get","id"],["literal",["R1-3"]]]]
+30 < setFilter(stop-dots::Hovered) ← ["in",["get","id"],["literal",["R1-3"]]]
+45 > pointer down 420,300
+45 > setStatus(stops/R1-3) ← status.Selected
+45 < setFilter(stop-dots::Hovered) ← ["in",["get","id"],["literal",[]]]
+45 < setFilter(stop-dots::Selected) ← ["in",["get","id"],["literal",["R1-3"]]]
+60 > camera ← 31.25570, 30.04440 @ z12.00
+90 > setState(selectedRoute) ← "R2"
+90 < setPaintProperty(route-casing, line-opacity) ← ["case",["==",["get","id"],"R2"],1,0]
+90 < setPaintProperty(route-lines, line-opacity) ← ["case",["==",["get","id"],"R2"],1,0]
+90 < setPaintProperty(stop-dots, circle-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+90 < setPaintProperty(stop-dots, circle-stroke-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+90 < setPaintProperty(stop-dots::Hovered, circle-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+90 < setPaintProperty(stop-dots::Hovered, circle-stroke-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+90 < setPaintProperty(stop-dots::Selected, circle-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+90 < setPaintProperty(stop-dots::Selected, circle-stroke-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+90 < setPaintProperty(stop-labels, text-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+90 < setPaintProperty(stop-labels, icon-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+120 > restyle ← dark (30f68d05a8d64334 on MapLibre GL JS 6)
+120 < setPaintProperty(paper, background-color) ← "#10141a"
+120 < setPaintProperty(route-casing, line-color) ← "#10141a"
+120 < setPaintProperty(route-lines, line-color) ← ["match",["get","mode"],"metro","#ff922b","bus","#e6edf3","#6e7781"]
+120 < setPaintProperty(stop-dots, circle-color) ← ["case",[">",["get","__load"],1],"#ff6b6b",["match",["get","mode"],"metro","#ff922b","bus","#e6edf3","#6e7781"]]
+120 < setPaintProperty(stop-dots, circle-stroke-color) ← "#10141a"
+120 < setPaintProperty(stop-dots::Hovered, circle-color) ← "#ff922b"
+120 < setPaintProperty(stop-dots::Hovered, circle-stroke-color) ← "#10141a"
+120 < setPaintProperty(stop-dots::Selected, circle-color) ← "#ff922b"
+120 < setPaintProperty(stop-dots::Selected, circle-stroke-color) ← "#a65f1c"
+120 < setPaintProperty(stop-labels, text-color) ← "#e6edf3"
+120 < setPaintProperty(stop-labels, text-halo-color) ← "#10141a"
+120 < setPaintProperty(route-casing, line-opacity) ← ["case",["==",["get","id"],"R2"],1,0]
+120 < setPaintProperty(route-lines, line-opacity) ← ["case",["==",["get","id"],"R2"],1,0]
+120 < setPaintProperty(stop-dots, circle-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+120 < setPaintProperty(stop-dots, circle-stroke-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+120 < setPaintProperty(stop-dots::Hovered, circle-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+120 < setPaintProperty(stop-dots::Hovered, circle-stroke-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+120 < setPaintProperty(stop-dots::Selected, circle-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+120 < setPaintProperty(stop-dots::Selected, circle-stroke-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+120 < setPaintProperty(stop-labels, text-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+120 < setPaintProperty(stop-labels, icon-opacity) ← ["case",["==",["get","route"],"R2"],1,0]
+120 < setFilter(stop-dots) ← ["!",["in",["get","id"],["literal",["R1-3"]]]]
+120 < setFilter(stop-dots::Hovered) ← ["in",["get","id"],["literal",[]]]
+120 < setFilter(stop-dots::Selected) ← ["in",["get","id"],["literal",["R1-3"]]]
+150 > camera ← 31.25570, 30.04440 @ z13.00
+180 > setStatus(stops/R1-3) ← status.Idle
+180 < setFilter(stop-dots) ← ["!",["in",["get","id"],["literal",[]]]]
+180 < setFilter(stop-dots::Selected) ← ["in",["get","id"],["literal",[]]]
+200 > setState(selectedRoute) ← null
+200 < setPaintProperty(route-casing, line-opacity) ← 1
+200 < setPaintProperty(route-lines, line-opacity) ← 1
+200 < setPaintProperty(stop-dots, circle-opacity) ← 1
+200 < setPaintProperty(stop-dots, circle-stroke-opacity) ← 1
+200 < setPaintProperty(stop-dots::Hovered, circle-opacity) ← 1
+200 < setPaintProperty(stop-dots::Hovered, circle-stroke-opacity) ← 1
+200 < setPaintProperty(stop-dots::Selected, circle-opacity) ← 1
+200 < setPaintProperty(stop-dots::Selected, circle-stroke-opacity) ← 1
+200 < setPaintProperty(stop-labels, text-opacity) ← 1
+200 < setPaintProperty(stop-labels, icon-opacity) ← 1
+220 > restyle ← light (05d54dd85fd4c40e on MapLibre GL JS 6)
+220 < setPaintProperty(paper, background-color) ← "#f4f1ea"
+220 < setPaintProperty(route-casing, line-color) ← "#ffffff"
+220 < setPaintProperty(route-lines, line-color) ← ["match",["get","mode"],"metro","#d9480f","bus","#1f2933","#8a94a0"]
+220 < setPaintProperty(stop-dots, circle-color) ← ["case",[">",["get","__load"],1],"#c92a2a",["match",["get","mode"],"metro","#d9480f","bus","#1f2933","#8a94a0"]]
+220 < setPaintProperty(stop-dots, circle-stroke-color) ← "#ffffff"
+220 < setPaintProperty(stop-dots::Hovered, circle-color) ← "#d9480f"
+220 < setPaintProperty(stop-dots::Hovered, circle-stroke-color) ← "#ffffff"
+220 < setPaintProperty(stop-dots::Selected, circle-color) ← "#d9480f"
+220 < setPaintProperty(stop-dots::Selected, circle-stroke-color) ← "#8d2f0a"
+220 < setPaintProperty(stop-labels, text-color) ← "#1f2933"
+220 < setPaintProperty(stop-labels, text-halo-color) ← "#ffffff"
+220 < setFilter(stop-dots) ← ["!",["in",["get","id"],["literal",[]]]]
+220 < setFilter(stop-dots::Hovered) ← ["in",["get","id"],["literal",[]]]
+220 < setFilter(stop-dots::Selected) ← ["in",["get","id"],["literal",[]]]

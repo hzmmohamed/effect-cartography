@@ -205,6 +205,9 @@ importers:
       vite:
         specifier: 8.4.2
         version: 8.4.2(@types/node@24.19.4)(terser@5.51.4)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.2(@types/node@24.19.4)(terser@5.51.4))
 
   experiments:
     dependencies:
@@ -308,6 +311,9 @@ importers:
       '@maplibre/maplibre-gl-style-spec':
         specifier: 27.2.0
         version: 27.2.0
+      '@types/node':
+        specifier: ^24.19.4
+        version: 24.19.4
       typescript:
         specifier: 7.0.2
         version: 7.0.2

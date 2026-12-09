@@ -1,0 +1,34 @@
+0 > load(routes) ← routes@2000 (12 features, 8aceb057c80da84f)
+0 > load(stops) ← stops@2000 (2000 features, e2bae7e7c0d0207d)
+0 < setData(routes) ← 12 features
+0 < setData(stops) ← 2000 features
+30 > pointer move 420,300
+30 > setStatus(stops/R1-3) ← status.Hovered
+30 < setFeatureState(stops/R1-3) ← {"status":"Hovered"}
+45 > pointer down 420,300
+45 > setStatus(stops/R1-3) ← status.Selected
+45 < setFeatureState(stops/R1-3) ← {"status":"Selected"}
+60 > camera ← 31.25570, 30.04440 @ z12.00
+90 > setState(selectedRoute) ← "R2"
+90 < setGlobalStateProperty(selectedRoute) ← "R2"
+120 > restyle ← dark (30f68d05a8d64334 on MapLibre GL JS 6)
+120 < setPaintProperty(paper, background-color) ← "#10141a"
+120 < setPaintProperty(route-casing, line-color) ← "#10141a"
+120 < setPaintProperty(route-lines, line-color) ← ["match",["get","mode"],"metro","#ff922b","bus","#e6edf3","#6e7781"]
+120 < setPaintProperty(stop-dots, circle-color) ← ["match",["coalesce",["feature-state","status"],"Idle"],"Idle",["case",[">",["get","__load"],1],"#ff6b6b",["match",["get","mode"],"metro","#ff922b","bus","#e6edf3","#6e7781"]],"Hovered","#ff922b","#ff922b"]
+120 < setPaintProperty(stop-dots, circle-stroke-color) ← ["match",["coalesce",["feature-state","status"],"Idle"],"Idle","#10141a","Hovered","#10141a","#a65f1c"]
+120 < setPaintProperty(stop-labels, text-color) ← "#e6edf3"
+120 < setPaintProperty(stop-labels, text-halo-color) ← "#10141a"
+150 > camera ← 31.25570, 30.04440 @ z13.00
+180 > setStatus(stops/R1-3) ← status.Idle
+180 < setFeatureState(stops/R1-3) ← {"status":"Idle"}
+200 > setState(selectedRoute) ← null
+200 < setGlobalStateProperty(selectedRoute) ← null
+220 > restyle ← light (05d54dd85fd4c40e on MapLibre GL JS 6)
+220 < setPaintProperty(paper, background-color) ← "#f4f1ea"
+220 < setPaintProperty(route-casing, line-color) ← "#ffffff"
+220 < setPaintProperty(route-lines, line-color) ← ["match",["get","mode"],"metro","#d9480f","bus","#1f2933","#8a94a0"]
+220 < setPaintProperty(stop-dots, circle-color) ← ["match",["coalesce",["feature-state","status"],"Idle"],"Idle",["case",[">",["get","__load"],1],"#c92a2a",["match",["get","mode"],"metro","#d9480f","bus","#1f2933","#8a94a0"]],"Hovered","#d9480f","#d9480f"]
+220 < setPaintProperty(stop-dots, circle-stroke-color) ← ["match",["coalesce",["feature-state","status"],"Idle"],"Idle","#ffffff","Hovered","#ffffff","#8d2f0a"]
+220 < setPaintProperty(stop-labels, text-color) ← "#1f2933"
+220 < setPaintProperty(stop-labels, text-halo-color) ← "#ffffff"

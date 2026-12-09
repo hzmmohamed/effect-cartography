@@ -27,6 +27,7 @@ import type {
   StyleSpecification
 } from "@maplibre/maplibre-gl-style-spec"
 import * as Data from "effect/Data"
+import * as Budget from "./Budget.ts"
 import * as Effect from "effect/Effect"
 import * as Evaluate from "./Evaluate.ts"
 import * as Gpu from "./Gpu.ts"
@@ -101,6 +102,8 @@ export interface TargetReport {
 export interface Report {
   readonly layers: ReadonlyArray<LayerReport>
   readonly target: TargetReport
+  /** Set when compiled with `budget`: estimates per layer and in total, each limit pass or over. */
+  readonly budget?: Budget.Report
   readonly state: ReadonlyArray<StateReport>
   /** Feature fields each source's layers read: everything else can be dropped from tiles. */
   readonly fields: Readonly<Record<string, ReadonlyArray<string>>>
@@ -184,6 +187,10 @@ export interface Options {
    * into the spec. Missing keys use their initial value.
    */
   readonly state?: Readonly<Record<string, unknown>>
+  /** A device budget to estimate against; adds `report.budget`. */
+  readonly budget?: Budget.Budget
+  /** Data sizes for the budget estimate (feature counts per source, …). */
+  readonly hints?: Budget.Hints
 }
 
 /** Compile with the `Theme` from context. */
@@ -464,6 +471,13 @@ export const emitBinding = (
 // ── driver ───────────────────────────────────────────────────────────────────
 
 export const compileSync = (style: Style<string>, palette: Palette, options: Options = {}): Compiled => {
+  const compiled = compileStyle(style, palette, options)
+  if (!options.budget) return compiled
+  const budget = Budget.estimate(compiled, style, options.budget, options.hints ?? { features: {} })
+  return { ...compiled, report: { ...compiled.report, budget } }
+}
+
+const compileStyle = (style: Style<string>, palette: Palette, options: Options): Compiled => {
   const target = options.target ?? Target.maplibreGL()
   if (target.kind === "gpu") return compileGpu(style, palette, options, target)
   const lowerState = !target.supports["global-state"]
