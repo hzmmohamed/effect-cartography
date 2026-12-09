@@ -67,11 +67,18 @@ export type BackendFailure = BackendError | TierUnsupported
  * A source of tiles. `T` is the union of tiers it can make, `Enc` the encoding of
  * its bytes, `R` the services it needs (a `TileCache` once cached).
  */
-export interface TileBackend<out T extends Tier, out Enc extends Encoding = "mvt", out R = never> extends Pipeable {
+export interface TileBackend<in T extends Tier, out Enc extends Encoding = "mvt", out R = never> extends Pipeable {
+  /**
+   * Phantom: the tiers it makes. Contravariant, so a backend that makes more
+   * tiers can stand in for one that makes fewer, and never the reverse: a
+   * raw-only backend can't be widened to "every tier".
+   */
+  readonly "~tiers"?: (tier: T) => void
   readonly name: string
   readonly storage: Storage
   readonly encoding: Enc
-  readonly tiers: ReadonlyArray<T>
+  /** The same tiers, at run time. */
+  readonly tiers: ReadonlyArray<Tier>
   /**
    * What the tiles' content depends on besides the request: the Split plan's
    * hash for a tiler, the baked version for an archive. Part of every cache
@@ -96,13 +103,12 @@ export const build = <T extends Tier, Enc extends Encoding, R>(fields: {
   readonly name: string
   readonly storage: Storage
   readonly encoding: Enc
-  readonly tiers: ReadonlyArray<T>
+  readonly tiers: ReadonlyArray<Tier>
   readonly version: string
   readonly getTile: (request: TileRequest) => Effect.Effect<Served, BackendFailure, R>
 }): TileBackend<T, Enc, R> => Object.assign(Object.create(proto), fields)
 
-export const supports = (backend: TileBackend<Tier, Encoding, unknown>, tier: Tier): boolean =>
-  (backend.tiers as ReadonlyArray<Tier>).includes(tier)
+export const supports = (backend: { readonly tiers: ReadonlyArray<Tier> }, tier: Tier): boolean => backend.tiers.includes(tier)
 
 /** Provenance of a tile made right now by `servedBy`. */
 export const fresh = (servedBy: string): Provenance => ({ servedBy, cache: "off", fellBack: [], attempts: 1, shared: false })
@@ -119,7 +125,7 @@ export const make = <const T extends Tier, Enc extends Encoding = "mvt", R = nev
   readonly version: string
   readonly make: (request: TileRequest) => Effect.Effect<Tile, BackendError, R>
 }): TileBackend<T, Enc, R> =>
-  build({
+  build<T, Enc, R>({
     ...fields,
     getTile: (request) =>
       (fields.tiers as ReadonlyArray<Tier>).includes(request.tier)

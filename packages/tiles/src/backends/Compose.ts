@@ -108,7 +108,7 @@ export const withFallback = <T2 extends Tier, Enc extends Encoding, R2>(next: Ti
     name: `${self.name} → ${next.name}`,
     storage: "composite",
     encoding: self.encoding,
-    tiers: [...new Set<T1 | T2>([...self.tiers, ...next.tiers])],
+    tiers: [...new Set([...self.tiers, ...next.tiers])],
     version: `${self.version}+${next.version}`,
     getTile: (request) => {
       const viaNext = (why: string) =>

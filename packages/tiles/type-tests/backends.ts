@@ -48,3 +48,8 @@ export const m: Backend.TiersOf<typeof chain> = "prestyled"
 // @ts-expect-error: not a tier of the chain
 export const n: Backend.TiersOf<typeof chain> = "derived"
 export const o: Backend.ServicesOf<typeof cached> = null as unknown as TileCache.TileCache
+
+// capabilities only narrow: a backend that makes every tier stands in for a raw-only one, not the reverse
+export const p: Backend.TileBackend<"raw"> = live
+// @ts-expect-error: a raw-only backend can't be widened to every tier
+export const q: Backend.TileBackend<TileService.Tier> = xyz
