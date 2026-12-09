@@ -177,7 +177,7 @@ describe("gpu target: where each layer goes", () => {
 
   it("keeps an unsupported layer in MapLibre and says why; strict makes it an error", () => {
     const named = Layer.circle("named", stops, (s) => ({
-      radius: Expr.when(Expr.eq(Expr.concat(s.route, Expr.state(selectedRoute)), "R1R1"), 4, 2)
+      radius: Expr.when(Expr.eq(Expr.concat(s.route, Expr.state(level)), "R12"), 4, 2)
     }))
     const c = gpu(Style.make(named))
     expect(c.report.gpu?.layers[0]).toMatchObject({ renderer: "maplibre" })
