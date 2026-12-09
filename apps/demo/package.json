@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json && tsc -p test",
+    "test": "vitest run",
     "bench:browser": "node scripts/browser-bench.ts",
     "bench:node": "node scripts/bench-node.ts",
     "gen:type-errors": "node scripts/type-errors.ts",
@@ -33,6 +34,7 @@
     "playwright-core": "1.65.2",
     "tinybench": "6.2.5",
     "typescript": "7.0.2",
-    "vite": "8.4.2"
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
   }
 }
