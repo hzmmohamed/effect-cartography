@@ -7,6 +7,7 @@ import { backendsPage } from "./pages/backends.ts"
 import { benchPage } from "./pages/bench.ts"
 import { comparePage } from "./pages/compare.ts"
 import { composePage } from "./pages/compose.ts"
+import { gpuPage } from "./pages/gpu.ts"
 import { pickPage } from "./pages/pick.ts"
 import { splitPage } from "./pages/split.ts"
 import { targetsPage } from "./pages/targets.ts"
@@ -23,6 +24,7 @@ const pages = {
   pick: { label: "Pick", make: pickPage },
   validation: { label: "Validation", make: validationPage },
   targets: { label: "Targets", make: targetsPage },
+  gpu: { label: "GPU", make: gpuPage },
   bench: { label: "Benchmarks", make: benchPage }
 } as const
 type Key = keyof typeof pages
@@ -55,15 +57,18 @@ const staticNote = import.meta.env.DEV
     h("code", {}, "pnpm dev"),
     " for everything.")
 
+// `?embed`: the page alone, for the GPU remote runner's iframe
+const embed = new URLSearchParams(location.search).has("embed")
+if (embed) document.body.classList.add("embed")
 document.body.append(
-  h("header", { class: "top" },
+  embed ? "" : h("header", { class: "top" },
     h("div", {},
       h("h1", {}, "effect-cartography"),
       h("p", {}, "Typed, staged map styles on Effect, compiled to MapLibre. A proof of concept (packages: ",
         h("code", {}, "@stagemap/*"), ") · ",
         h("a", { href: "https://github.com/hzmmohamed/effect-cartography" }, "source"))),
     nav),
-  ...(staticNote ? [staticNote] : []),
+  ...(staticNote && !embed ? [staticNote] : []),
   main)
 addEventListener("hashchange", route)
 route()

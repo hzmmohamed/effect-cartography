@@ -14,6 +14,7 @@ import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 import { type Binding, type Compiled, comboKey, emitBinding, type OverlayGroup } from "./Compile.ts"
 import * as Evaluate from "./Evaluate.ts"
+import * as Host from "./gpu/Host.ts"
 import type { AnySource, PropertiesOf, Source } from "./Source.ts"
 import type { StateKey } from "./State.ts"
 import { nameOf, type Value as StatusValue } from "./Status.ts"
@@ -35,6 +36,13 @@ export interface MapLike {
   setPaintProperty?(layer: string, name: string, value: unknown): unknown
   setLayoutProperty?(layer: string, name: string, value: unknown): unknown
   setFilter?(layer: string, filter: unknown): unknown
+  /** Needed only by the gpu target, to add its custom layers; maplibre-gl has them. */
+  addLayer?(layer: Host.CustomLayer, before?: string): unknown
+  removeLayer?(id: string): unknown
+  moveLayer?(id: string, before?: string): unknown
+  getLayer?(id: string): unknown
+  triggerRepaint?(): void
+  once?(type: "styledata", listener: () => void): unknown
 }
 
 /** Minimal GeoJSON, so the package needs no @types/geojson. */
@@ -87,6 +95,25 @@ export interface Live {
   restyle(next: Compiled): void
   /** Whether a feature under the pointer is actually visible (paint-only hiding keeps it hit-testable). */
   isVisible(layerId: string, properties: Readonly<Record<string, unknown>>): boolean
+  /** The gpu target's custom layers, for picking and readouts; `undefined` on other targets. */
+  readonly gpu: GpuLive | undefined
+}
+
+/** The calls only the gpu target makes (custom layers). A map without WebGL (a Recorder, a native SDK) leaves them out. */
+export type GpuMethods = "addLayer" | "removeLayer" | "moveLayer" | "getLayer" | "triggerRepaint" | "once"
+
+export interface GpuLive {
+  /** In draw order, bottom first. */
+  layers(): ReadonlyArray<Host.LayerView>
+  readonly stats: Host.Stats
+}
+
+const hostMap = (map: MapLike): Host.HostMap => {
+  const need = ["addLayer", "removeLayer", "moveLayer", "getLayer", "triggerRepaint", "once"] as const
+  const m = map as unknown as Record<string, unknown>
+  const missing = need.filter((k) => typeof m[k] !== "function")
+  if (missing.length) throw new Error(`the gpu target needs map.${missing.join(", map.")}, which this map doesn't have`)
+  return map as unknown as Host.HostMap
 }
 
 /**
@@ -150,13 +177,34 @@ export const attach = (map: MapLike, initial: Compiled): Live => {
     else command("setLayoutProperty")(b.layer, b.property, value)
   }
 
+  // The gpu target's custom layers, created with the first compiled style that has any.
+  let host: Host.Host | undefined
+  const data = new Map<string, ReadonlyArray<Feature<unknown>>>() // last rows per source, for a host created by a later restyle
+  const gpuHost = (c: Compiled) => {
+    if (host || !c.gpu?.layers.length) return
+    host = Host.make(hostMap(map), c.gpu.layers, c.palette, state)
+    for (const [source, rows] of data) host.setData(source, rows)
+  }
+  gpuHost(initial)
+  /** On the gpu target MapLibre only knows the sources its own layers draw. */
+  const inSpec = (source: string) => !compiled.gpu || source in compiled.spec.sources
+
   const setDataUnchecked = (source: Source<string, any>, features: ReadonlyArray<Feature<unknown>>) => {
+    data.set(source.id, features)
+    host?.setData(source.id, features)
+    if (!inSpec(source.id)) return
     const derivations = compiled.sources.get(source.id)?.derivations ?? []
+    // fields only gpu layers read never reach MapLibre's worker
+    const only = compiled.gpu?.maplibreFields
+      ? new Set([source.idField, ...(compiled.gpu.maplibreFields[source.id] ?? [])])
+      : undefined
     const promote = !compiled.target.supports.promoteId
     const fc: FeatureCollection = {
       type: "FeatureCollection",
       features: features.map((f) => {
-        const properties: Record<string, unknown> = { ...(f.properties as Record<string, unknown>) }
+        const all = f.properties as Record<string, unknown>
+        const properties: Record<string, unknown> = only ? {} : { ...all }
+        if (only) for (const k of only) if (k in all) properties[k] = all[k]
         for (const d of derivations) properties[d.property] = d.fn(f.properties)
         const id = promote ? properties[source.idField] : undefined
         return typeof id === "string" || typeof id === "number"
@@ -178,6 +226,8 @@ export const attach = (map: MapLike, initial: Compiled): Live => {
     setState(key, value) {
       Schema.decodeUnknownSync(key.schema as Schema.Codec<unknown, unknown>)(value)
       state[key.name] = value
+      host?.setState(key.name, value)
+      if (compiled.gpu && !compiled.spec.state?.[key.name]) return // read by gpu layers only
       if (compiled.target.supports["global-state"]) map.setGlobalStateProperty(key.name, value)
       else for (const b of compiled.lowered.state.get(key.name) ?? []) apply(b)
     },
@@ -187,6 +237,8 @@ export const attach = (map: MapLike, initial: Compiled): Live => {
       const before = status.get(k)
       const after = { ...before, [name]: value._tag }
       status.set(k, after)
+      host?.setStatus(source.id, id, name, value._tag)
+      if (compiled.gpu && !inSpec(source.id)) return
       if (compiled.target.supports["feature-state"]) {
         // a vectorized style draws the source from a tileset, as one of its layers
         const tiled = compiled.spec.layers.find((l) => "source-layer" in l && l["source-layer"] === source.id)
@@ -238,6 +290,12 @@ export const attach = (map: MapLike, initial: Compiled): Live => {
         }
       }
       for (const group of next.lowered.status) if (members.get(group.layer)?.size) for (const b of group.filters.values()) apply(b)
+      // gpu layers: uniforms, and a program or upload only when the shaders or attributes changed
+      if (host) host.restyle(next.gpu?.layers ?? [], next.palette)
+      else gpuHost(next)
+    },
+    get gpu() {
+      return host && { layers: () => host!.layers(), stats: host.stats }
     },
     isVisible(layerId, properties) {
       const cond = compiled.visibility.get(layerId)
@@ -245,7 +303,9 @@ export const attach = (map: MapLike, initial: Compiled): Live => {
       const layer = compiled.spec.layers.find((l) => l.id === layerId)
       const src = layer && "source-layer" in layer && layer["source-layer"]
         ? layer["source-layer"]
-        : layer && "source" in layer ? (layer.source as string) : undefined
+        : layer && "source" in layer
+        ? (layer.source as string)
+        : compiled.gpu?.layers.find((l) => l.id === layerId)?.source
       const idField = src ? compiled.sources.get(src)?.source.idField : undefined
       const id = idField ? properties[idField] : undefined
       return Boolean(

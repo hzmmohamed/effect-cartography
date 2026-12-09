@@ -44,7 +44,8 @@ export interface Scene {
   readonly version: number
 }
 
-export interface NativeMap extends Required<Runtime.MapLike> {
+/** No custom layers on native: the gpu target is web-only. */
+export interface NativeMap extends Required<Omit<Runtime.MapLike, Runtime.GpuMethods>> {
   readonly scene: Scene
   subscribe(listener: (scene: Scene) => void): () => void
   bind(handles: Handles): void

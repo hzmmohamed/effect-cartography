@@ -1,4 +1,5 @@
 export * as Features from "./Features.ts"
+export * as Gpu from "./Gpu.ts"
 export * as Lookup from "./Lookup.ts"
 export * as Maplibre from "./Maplibre.ts"
 export * as PickService from "./PickService.ts"

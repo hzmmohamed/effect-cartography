@@ -22,7 +22,7 @@ export interface Target {
   readonly _tag: "Target"
   /** Shown in reports and the demo: `"MapLibre GL JS 6"`, `"MapLibre Native (android 13.4, ios 6.30)"`. */
   readonly name: string
-  readonly kind: "web" | "native"
+  readonly kind: "web" | "native" | "gpu"
   /** The renderer versions this target must work on. A native target can cover both platforms. */
   readonly versions: Readonly<Partial<Record<Platform, string>>>
   /** True when every platform in `versions` has the capability (and, for state, a runtime API to set it). */
@@ -32,6 +32,27 @@ export interface Target {
    * Both presets pick `"paint"`: see `maplibreNative` for why native does too.
    */
   readonly visibleWhen: "paint" | "filter"
+  /** Set on the `gpu` target only: how its data layers are drawn. */
+  readonly gpu?: GpuOptions | undefined
+}
+
+/**
+ * Options of the `gpu` target. Instancing is a runtime choice: one quad
+ * instanced per feature halves load on a hardware GPU, but a software
+ * renderer (SwiftShader, llvmpipe) runs an instanced draw one instance at a
+ * time (hundreds of ms a frame at 50k). `"auto"` decides when the layer gets
+ * its WebGL context: instanced on hardware, four vertices a feature otherwise.
+ */
+export interface GpuOptions {
+  /** Default `"auto"`. */
+  readonly instanced: boolean | "auto"
+  /**
+   * What happens to a circle or line layer the gpu compiler can't draw (an
+   * unsupported operator above the feature tier, a property it lacks). `false`
+   * (default): it stays a MapLibre layer and the report says why. `true`: a
+   * `CompileError`, for apps that rely on the gpu path's costs.
+   */
+  readonly strict: boolean
 }
 
 /**
@@ -175,6 +196,25 @@ export const maplibreReactNative11 = maplibreNative({ android: "13.6.1", ios: "6
 
 /** An older native SDK without feature-state: status is lowered too. */
 export const maplibreNativeLegacy = maplibreNative({ android: "11.8.0", ios: "6.10.0" })
+
+/**
+ * stagemap's own renderer for data layers, inside MapLibre GL JS 6: circle and
+ * line layers compile to WebGL2 programs drawn as MapLibre custom layers, each
+ * dependency tier bound at the rate it changes (see `Gpu.ts`). Everything else
+ * (background, symbols, imported JSON, anything the shader compiler can't
+ * express) stays a MapLibre layer, so the map keeps its basemap, labels,
+ * camera and gestures. Mercator only: a custom layer is skipped on the globe.
+ */
+export const gpu = (options: Partial<GpuOptions> = {}): Target => {
+  const web = maplibreGL(6)
+  const instanced = options.instanced ?? "auto"
+  return {
+    ...web,
+    name: `stagemap GPU over MapLibre GL JS 6 (instancing: ${instanced === "auto" ? "auto" : instanced ? "on" : "off"})`,
+    kind: "gpu",
+    gpu: { instanced, strict: options.strict ?? false }
+  }
+}
 
 export const isTarget = (u: unknown): u is Target =>
   typeof u === "object" && u !== null && (u as { _tag?: unknown })._tag === "Target"

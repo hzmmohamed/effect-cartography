@@ -29,6 +29,7 @@ import type {
 import * as Data from "effect/Data"
 import * as Effect from "effect/Effect"
 import * as Evaluate from "./Evaluate.ts"
+import * as Gpu from "./Gpu.ts"
 import * as Color from "./internal/color.ts"
 import { children, deps, lit, mapChildren, type Node, walk } from "./internal/node.ts"
 import { defaults, type Layer, type LayerType, opacityProperties, readableName } from "./Layer.ts"
@@ -80,7 +81,7 @@ export interface StateReport {
 
 /** One thing the compiler rewrote because the target lacks it, and what that costs at runtime. */
 export interface Lowering {
-  readonly capability: Target.Capability | "visibleWhen"
+  readonly capability: Target.Capability | "visibleWhen" | "gpu"
   readonly what: string
   readonly cost: string
 }
@@ -103,6 +104,14 @@ export interface Report {
   readonly state: ReadonlyArray<StateReport>
   /** Feature fields each source's layers read: everything else can be dropped from tiles. */
   readonly fields: Readonly<Record<string, ReadonlyArray<string>>>
+  /** The gpu target only: where each layer is drawn, and every subtree's binding rate. */
+  readonly gpu?: GpuReport | undefined
+}
+
+export interface GpuReport {
+  readonly layers: ReadonlyArray<Gpu.Decision>
+  /** Layer id → its binding plan: which subtree is fed at which rate. */
+  readonly bindings: Readonly<Record<string, ReadonlyArray<Gpu.BindingRow>>>
 }
 
 export interface Compiled {
@@ -116,6 +125,11 @@ export interface Compiled {
   readonly target: Target.Target
   /** What the runtime needs to drive what was lowered. Empty for a target that lacks nothing. */
   readonly lowered: Lowered
+  /**
+   * The gpu target only: the layers drawn as custom layers (absent from
+   * `spec`), with their shaders and binding plans. `Runtime.attach` adds them.
+   */
+  readonly gpu?: Gpu.Plan | undefined
 }
 
 /** A property the runtime re-emits when state or status changes. */
@@ -451,6 +465,7 @@ export const emitBinding = (
 
 export const compileSync = (style: Style<string>, palette: Palette, options: Options = {}): Compiled => {
   const target = options.target ?? Target.maplibreGL()
+  if (target.kind === "gpu") return compileGpu(style, palette, options, target)
   const lowerState = !target.supports["global-state"]
   const lowerStatus = !target.supports["feature-state"]
   const stateValues: Record<string, unknown> = { ...options.state }
@@ -712,6 +727,126 @@ export const compileSync = (style: Style<string>, palette: Palette, options: Opt
         state: stateCalls,
         status: statusCalls,
         unsupported: Target.unsupportedOperators(target, layers)
+      }
+    }
+  }
+}
+
+// ── the gpu target ───────────────────────────────────────────────────────────
+
+/**
+ * Layers the shader compiler accepts become custom layers (`compiled.gpu`);
+ * the rest compile for MapLibre GL JS 6 exactly as on the web target, and the
+ * runtime puts each custom layer back at its place between them. The report
+ * merges both: what went where and why, and what each runtime call costs.
+ */
+const compileGpu = (style: Style<string>, palette: Palette, options: Options, target: Target.Target): Compiled => {
+  let split: ReturnType<typeof Gpu.plan>
+  try {
+    split = Gpu.plan(style, target)
+  } catch (e) {
+    if (e instanceof Gpu.Refused) {
+      throw new CompileError({ layer: e.layer, property: "target", message: `gpu target (strict): ${e.message}` })
+    }
+    throw e
+  }
+  const { plan, rest } = split
+  const rested = Object.assign(Object.create(Object.getPrototypeOf(style)), { ...style, layers: rest }) as Style<string>
+  const base = compileSync(rested, palette, { ...options, target: Target.maplibreGL(6) })
+
+  const gpuIds = new Set(plan.layers.map((l) => l.id))
+  const originals = style.layers.filter((l): l is Layer<string> => l._tag === "Layer" && gpuIds.has(l.id))
+  const states = new Map(base.states)
+  const visibility = new Map(base.visibility)
+  const sources = new Map(base.sources)
+  const fields: Record<string, Set<string>> = Object.fromEntries(Object.entries(base.report.fields).map(([k, v]) => [k, new Set(v)]))
+  const stateUse = new Map(base.report.state.map((s) => [s.key, { ...s, readBy: [...s.readBy] }]))
+  const stateCalls = new Map(base.report.target.state.map((s) => [s.key, [...s.calls]]))
+  const statusCalls = new Map(base.report.target.status.map((s) => [s.source, [...s.calls]]))
+
+  for (const layer of originals) {
+    const lp = plan.layers.find((l) => l.id === layer.id)!
+    if (layer.visibleWhen) visibility.set(layer.id, layer.visibleWhen)
+    const src = layer.source!
+    if (!sources.has(src.id)) sources.set(src.id, { source: src, derivations: [] })
+    for (const n of [...Object.values(layer.paint), ...Object.values(layer.layout), layer.filter, layer.visibleWhen]) {
+      if (!n) continue
+      walk(n, (m) => {
+        if (m._tag === "Get") (fields[m.source] ??= new Set()).add(m.field)
+        if (m._tag === "State") states.set(m.key.name, m.key)
+      })
+    }
+    for (const s of lp.state) {
+      const use = stateUse.get(s.key) ?? { key: s.key, readBy: [], cost: "uniform" as const }
+      use.readBy.push(...lp.bindings.filter((b) => b.binding === s.uniform).map((b) => `${layer.id}.${b.property} (gpu)`))
+      stateUse.set(s.key, use)
+      const calls = stateCalls.get(s.key) ?? []
+      calls.push(`uniform ${layer.id}.${s.uniform}`)
+      stateCalls.set(s.key, calls)
+    }
+    if (lp.status.length) {
+      const calls = statusCalls.get(src.id) ?? []
+      calls.push(`texel ${layer.id}`)
+      statusCalls.set(src.id, calls)
+    }
+  }
+
+  const reports = new Map(base.report.layers.map((r) => [r.id, r]))
+  const layerReports: Array<LayerReport> = style.layers.map((l) => {
+    const lp = plan.layers.find((g) => g.id === l.id)
+    if (!lp) return reports.get(l.id)!
+    const counts = new Map<string, number>()
+    for (const b of lp.bindings) counts.set(b.rate, (counts.get(b.rate) ?? 0) + 1)
+    return {
+      id: l.id,
+      type: lp.kind,
+      source: lp.source,
+      notes: [
+        `drawn by a stagemap shader (custom layer${lp.beforeId ? ` below ${lp.beforeId}` : ", on top"})`,
+        `bindings: ${[...counts].map(([r, n]) => `${n} ${r}`).join(", ")}`
+      ]
+    }
+  })
+  const fallbacks = plan.decisions.filter((d) => d.renderer === "maplibre")
+  const lowerings: Array<Lowering> = [
+    ...(plan.layers.length
+      ? [{
+        capability: "gpu" as const,
+        what: `${plan.layers.map((l) => l.id).join(", ")}: compiled to shaders, drawn as MapLibre custom layers`,
+        cost: "setState: one uniform per layer that reads the key; setStatus: one texel; a theme switch: uniforms; " +
+          "setData: columns built once and one upload per layer. Not seen by queryRenderedFeatures: pick with @stagemap/pick Gpu.layer"
+      }]
+      : []),
+    ...fallbacks.map((d) => ({
+      capability: "gpu" as const,
+      what: `${d.id} stays a MapLibre ${d.type} layer: ${d.reason}`,
+      cost: "as on the web target"
+    })),
+    ...base.report.target.lowerings
+  ]
+
+  return {
+    ...base,
+    target,
+    states,
+    visibility,
+    sources,
+    gpu: { ...plan, maplibreFields: base.report.fields },
+    report: {
+      layers: layerReports,
+      state: [...stateUse.values()],
+      fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, [...v].sort()])),
+      target: {
+        ...base.report.target,
+        name: target.name,
+        kind: target.kind,
+        lowerings,
+        state: [...stateCalls].map(([key, calls]) => ({ key, calls })),
+        status: [...statusCalls].map(([source, calls]) => ({ source, calls }))
+      },
+      gpu: {
+        layers: plan.decisions,
+        bindings: Object.fromEntries(plan.layers.map((l) => [l.id, l.bindings]))
       }
     }
   }

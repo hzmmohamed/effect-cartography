@@ -15,7 +15,7 @@
  * that a lowered target shows the same thing as the web one.
  */
 import type { LayerSpecification, StyleSpecification } from "@maplibre/maplibre-gl-style-spec"
-import type { FeatureCollection, MapLike } from "./Runtime.ts"
+import type { FeatureCollection, GpuMethods, MapLike } from "./Runtime.ts"
 
 export type Op =
   | { readonly op: "setGlobalStateProperty"; readonly name: string; readonly value: unknown }
@@ -31,7 +31,8 @@ export type Op =
   | { readonly op: "setData"; readonly source: string; readonly features: number }
   | { readonly op: "setStyle"; readonly layers: number }
 
-export interface Recorder extends Required<MapLike> {
+/** Every map call except the gpu target's custom-layer plumbing (the Recorder has no WebGL). */
+export interface Recorder extends Required<Omit<MapLike, GpuMethods>> {
   /** Every call since `make` (or the last `take`). */
   readonly ops: ReadonlyArray<Op>
   /** Returns the ops recorded so far and clears the log. */
