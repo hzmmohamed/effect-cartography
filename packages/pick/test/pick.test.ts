@@ -1,4 +1,5 @@
-import { TileService } from "@stagemap/tiles"
+import { Layer, Split, Style } from "@stagemap/style"
+import { Tiler, TileService } from "@stagemap/tiles"
 import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
 import * as ManagedRuntime from "effect/ManagedRuntime"
@@ -12,7 +13,7 @@ import { gunzip, rasterize, unpack } from "../src/Raster.ts"
 import * as Server from "../src/Server.ts"
 import * as Spec from "../src/Spec.ts"
 import * as Worker from "../src/Worker.ts"
-import { at, catalog, engine, query, spec, style, T, tilesets, Z } from "./fixture.ts"
+import { at, catalog, engine, query, spec, stops, style, T, tilesets, Z } from "./fixture.ts"
 
 const idAt = async (e: Lookup.Engine, px: number, py: number, zoom = Z) => (await e.pick(query(px, py, zoom)))?.id
 
@@ -52,6 +53,33 @@ describe("rasterizer", () => {
     const r = rasterize(fs, fs.map(() => 3), 100, 4)
     expect(Array.from(r.stacks[r.pixels[50 * 100 + 50]!]!)).toEqual([5, 4, 3, 2])
     expect(r.truncated).toBeGreaterThan(0)
+  })
+
+  it("keeps the topmost feature of each visibility class, so nothing a filter could reveal is dropped", () => {
+    // ten overlapping features alternating between two classes (say, two routes), depth 2
+    const fs = Array.from({ length: 10 }, (_, i) => ({ ...circle(50, 50), id: i }))
+    const r = rasterize(fs, fs.map(() => 3), 100, 2, fs.map((_, i) => i % 2))
+    expect(Array.from(r.stacks[r.pixels[50 * 100 + 50]!]!)).toEqual([9, 8])
+    expect(r.truncated).toBe(0)
+  })
+
+  it("reads the neighbour tiles when this tile's features reach past the tile buffer", async () => {
+    // N: a 20 px circle centred 12 px into the next tile, outside this tile's 8 px buffer but covering its edge.
+    // M: a circle as wide inside this tile, which is what tells the maker to look at the neighbours.
+    const big = Style.make(Layer.circle("big", stops, () => ({ radius: 20 })))
+    const point = (id: string, px: number, py: number) => {
+      const p = at(px, py)
+      return { geometry: { type: "Point", coordinates: [p.lng, p.lat] }, properties: { id, route: "R1" } }
+    }
+    const data = { stops: [point("N", 524, 200), point("M", 300, 400)], lines: [] }
+    const plans = { derived: Split.split(big, { placement: "client" }).plan, prestyled: Split.split(big, { placement: "server" }).plan }
+    const cat = TileService.cached(() => Tiler.make({ data, plans }))
+    const bigSpec = Spec.make(big)
+    const e = Lookup.make({ spec: bigSpec, dataset: "n", tier: "derived", load: PickTile.loader(bigSpec, { tilesets }, TileService.local(cat)) })
+    expect((await e.pick(query(510, 200)))?.id).toBe("N") // 14 px from its centre, across the tile edge
+    expect((await e.pick(query(500, 200)))?.id).toBe(undefined) // 24 px: out of reach
+    const server = Server.engine({ catalog: cat, spec: bigSpec, tilesets })
+    expect(server.at("n", "derived", query(510, 200), {})?.id).toBe("N")
   })
 
   it("the pick tile agrees with the exact distance test at circle edges and line widths", async () => {

@@ -69,12 +69,14 @@ export const decode = (
   tiles: ReadonlyArray<Uint8Array>,
   at: Frame,
   size: number,
-  zoom: number
+  zoom: number,
+  /** Where this tile sits relative to the one being made, in tiles: a neighbour is (±1, ±1). */
+  shift: readonly [number, number] = [0, 0]
 ): Array<PickFeature> => {
   const decoded = tiles.map((bytes) => new VectorTile(new PbfReader(bytes)))
   const k = 2 ** (at.z - at.source.z)
-  const ox = at.x - at.source.x * k
-  const oy = at.y - at.source.y * k
+  const ox = at.x - at.source.x * k - shift[0]
+  const oy = at.y - at.source.y * k - shift[1]
   const out: Array<PickFeature> = []
   spec.layers.forEach((layer, li) => {
     if (layer.minzoom !== undefined && zoom < layer.minzoom) return

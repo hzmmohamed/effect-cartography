@@ -105,29 +105,47 @@ export const engine = (options: Options) => {
     const z = Math.floor(query.zoom)
     const t = tilePosition(query.point.lng, query.point.lat, z)
     const x = Math.floor(t.x), y = Math.floor(t.y)
-    const { features, index, margin } = indexFor(dataset, tier, z, x, y)
-    if (!index) return undefined
     const px = (t.x - x) * 512, py = (t.y - y) * 512
     const scale = 2 ** (query.zoom - z) // screen pixels per tile pixel
     const only = query.layers && new Set(query.layers)
-    let best = -1
-    for (const fi of index.search(px - margin, py - margin, px + margin, py + margin)) {
-      if (fi <= best) continue
-      const f = features[fi]!
-      const layer = spec.layers[f.layer]!
-      if (only && !only.has(layer.id)) continue
-      if (!hits(f, px, py, Number(evaluate(layer.reach, query.zoom, f.properties)) / scale)) continue
-      if (layer.visible) {
-        const columns: Record<string, unknown> = {}
-        for (const c of layer.columns) columns[c.name] = evaluate(c.node, query.zoom, f.properties)
-        if (!evaluate(layer.visible, query.zoom, columns, state)) continue
+    // the best hit so far: higher layer wins, then this tile over a neighbour, then the later feature
+    let best: { rank: number; f: PickFeature } | undefined
+    const search = (dx: number, dy: number) => {
+      const { features, index, margin } = indexFor(dataset, tier, z, x + dx, y + dy)
+      if (!index) return
+      const qx = px - dx * 512, qy = py - dy * 512
+      for (const fi of index.search(qx - margin, qy - margin, qx + margin, qy + margin)) {
+        const f = features[fi]!
+        const rank = f.layer * 1e9 + (dx || dy ? 0 : 5e8) + fi
+        if (best && rank <= best.rank) continue
+        const layer = spec.layers[f.layer]!
+        if (only && !only.has(layer.id)) continue
+        if (!hits(f, qx, qy, Number(evaluate(layer.reach, query.zoom, f.properties)) / scale)) continue
+        if (layer.visible) {
+          const columns: Record<string, unknown> = {}
+          for (const c of layer.columns) columns[c.name] = evaluate(c.node, query.zoom, f.properties)
+          if (!evaluate(layer.visible, query.zoom, columns, state)) continue
+        }
+        best = { rank, f }
       }
-      best = fi // features are in draw order: the highest index is on top
+      return margin
     }
-    if (best < 0) return undefined
-    const f = features[best]!
-    const layer = spec.layers[f.layer]!
-    return { layer: layer.id, source: layer.source, id: f.id, properties: f.properties }
+    const margin = search(0, 0) ?? indexFor(dataset, tier, z, x, y).margin
+    // a feature wider than the tiles' buffer can reach in from a neighbour without being in this tile
+    if (margin > (options.bufferPx ?? 8)) {
+      const n = 2 ** z
+      for (const dy of [-1, 0, 1]) {
+        for (const dx of [-1, 0, 1]) {
+          if (!(dx || dy) || x + dx < 0 || y + dy < 0 || x + dx >= n || y + dy >= n) continue
+          const nx = dx < 0 ? px : dx > 0 ? 512 - px : 0
+          const ny = dy < 0 ? py : dy > 0 ? 512 - py : 0
+          if (nx <= margin && ny <= margin) search(dx, dy)
+        }
+      }
+    }
+    if (!best) return undefined
+    const layer = spec.layers[best.f.layer]!
+    return { layer: layer.id, source: layer.source, id: best.f.id, properties: best.f.properties }
   }
 
   const tile = async (r: PickTile.Request): Promise<PickTile.Made> => {

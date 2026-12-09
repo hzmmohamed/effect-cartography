@@ -1,19 +1,27 @@
 /**
  * The id raster: which features cover each pixel of a tile.
  *
- * **Overlaps.** A pixel holds a short stack of candidates, topmost first (up
- * to `spec.depth`, default 4), not just the winner. A feature hidden by state
- * at lookup time (say, a stop on a route that is filtered out) is skipped and
- * the next candidate is tried, so hiding a feature reveals the one beneath it
- * without making a new tile. When more than `depth` features overlap a pixel,
- * the bottom ones are dropped and counted in `truncated`: if all the kept ones
- * are hidden, the pick misses a feature MapLibre would find.
+ * **Overlaps.** A pixel holds a short stack of candidates, topmost first, not
+ * just the winner. A feature hidden by state at lookup time (say, a stop on a
+ * route that is filtered out) is skipped and the next candidate is tried, so
+ * hiding a feature reveals the one beneath it without making a new tile.
  *
- * **Palette.** Distinct stacks are few (most pixels are empty or covered by
- * one feature), so each distinct stack becomes a palette entry and a pixel
- * stores the entry's index. Rows of pixels are then run-length encoded, and
- * the whole tile is gzipped (`CompressionStream`, in browsers, workers and
- * Node alike).
+ * The stack keeps only the topmost feature of each *visibility class*: same
+ * layer, same column values (the only things its `visible` expression reads
+ * besides state and zoom). Features of one class are shown or hidden
+ * together, so the topmost visible feature is always the topmost of its
+ * class, and nothing a filter could reveal is dropped. With a route filter the
+ * classes are the routes, so 40 overlapping stops on 3 routes need 3 slots,
+ * not 40. Only when more than `depth` classes overlap is the bottom one
+ * dropped, and the pixel counted in `truncated`.
+ *
+ * **Palette.** Distinct stacks are far fewer than pixels, so each distinct
+ * stack becomes a palette entry and a pixel stores the entry's index. The
+ * palette is a trie (top feature, entry of the stack beneath), so overlapping
+ * stacks share their tails. Pixels are then run-length encoded, with a run
+ * either repeating one entry or copying the row above (the inside of a disc
+ * or a line repeats from row to row), and the whole tile is gzipped
+ * (`CompressionStream`, in browsers, workers and Node alike).
  *
  * **Resolution.** One raster pixel per screen pixel at the raster's zoom:
  * 512 × 2^(level − z) pixels across, so 512 at an integer zoom and 861 at
@@ -28,29 +36,44 @@ export interface Raster {
   readonly pixels: Uint32Array
   /** The palette: candidate feature indices, topmost first. Entry 0 is empty. */
   readonly stacks: ReadonlyArray<Int32Array>
+  /** The palette as a trie: entry e is `top[e]` above the stack of entry `parent[e]` (< e). */
+  readonly top: ReadonlyArray<number>
+  readonly parent: ReadonlyArray<number>
   /** Pixels where more than `depth` features overlapped and the bottom ones were dropped. */
   readonly truncated: number
 }
 
 /**
  * Draw features (bottom to top) into stacks. `reach` is each feature's hit
- * distance in raster pixels.
+ * distance in raster pixels; `classOf` its visibility class (default: every
+ * feature its own class).
  */
 export const rasterize = (
   features: ReadonlyArray<PickFeature>,
   reach: ReadonlyArray<number>,
   size: number,
-  depth: number
+  depth: number,
+  classOf?: ReadonlyArray<number>
 ): Raster => {
   const n = size * size
   const slots = new Int32Array(n * depth) // bottom → top within a pixel
   const count = new Uint8Array(n)
   const overflowed = new Uint8Array(n)
 
+  const cls = classOf ?? features.map((_, i) => i)
   const mark = (p: number, f: number) => {
-    const c = count[p]!
+    let c = count[p]!
     const base = p * depth
     if (c > 0 && slots[base + c - 1] === f) return // a line already covers this pixel
+    // the feature now on top makes any feature of its class beneath it redundant
+    const k = cls[f]
+    for (let i = 0; i < c; i++) {
+      if (cls[slots[base + i]!] === k) {
+        slots.copyWithin(base + i, base + i + 1, base + c)
+        c--
+        break // at most one per class is ever kept
+      }
+    }
     if (c < depth) {
       slots[base + c] = f
       count[p] = c + 1
@@ -91,27 +114,39 @@ export const rasterize = (
     }
   })
 
-  // palette of distinct stacks, topmost first
+  // The palette is a trie: an entry is (top feature, entry for the rest of the stack), so a
+  // stack shares its tail with every stack that has the same features beneath.
   const pixels = new Uint32Array(n)
+  const top = [-1]
+  const parent = [0]
   const stacks: Array<Int32Array> = [new Int32Array(0)]
-  const index = new Map<string, number>()
+  const index = new Map<number, number>() // (feature, parent) → entry
+  const intern = (f: number, rest: number) => {
+    const k = f * 67_108_864 + rest // exact in a double while entries < 2^26 and features < 2^27
+    let e = index.get(k)
+    if (e === undefined) {
+      e = top.length
+      top.push(f)
+      parent.push(rest)
+      const tail = stacks[rest]!
+      const stack = new Int32Array(tail.length + 1)
+      stack[0] = f
+      stack.set(tail, 1)
+      stacks.push(stack)
+      index.set(k, e)
+    }
+    return e
+  }
   let truncated = 0
   for (let p = 0; p < n; p++) {
     const c = count[p]!
     if (c === 0) continue
     truncated += overflowed[p]!
-    const stack = new Int32Array(c)
-    for (let i = 0; i < c; i++) stack[i] = slots[p * depth + c - 1 - i]!
-    const k = c === 1 ? String(stack[0]) : stack.join(",")
-    let e = index.get(k)
-    if (e === undefined) {
-      e = stacks.length
-      stacks.push(stack)
-      index.set(k, e)
-    }
+    let e = 0
+    for (let i = 0; i < c; i++) e = intern(slots[p * depth + i]!, e) // bottom first, so the top ends up first
     pixels[p] = e
   }
-  return { size, pixels, stacks, truncated }
+  return { size, pixels, stacks, top, parent, truncated }
 }
 
 /** Each feature's reach at `zoom`, scaled from screen to raster pixels. */
@@ -128,7 +163,7 @@ export interface TileFeature {
 }
 
 export interface Header {
-  readonly v: 1
+  readonly v: 2
   readonly key: string
   readonly z: number
   readonly x: number
@@ -140,9 +175,12 @@ export interface Header {
   readonly layers: ReadonlyArray<string>
   /** `[layer, id, ...columns]` per feature. */
   readonly features: ReadonlyArray<ReadonlyArray<unknown>>
-  /** Palette entries after the empty one. */
-  readonly stacks: ReadonlyArray<ReadonlyArray<number>>
+  /** Palette entries, the empty one included. */
+  readonly entries: number
 }
+
+const zigzag = (n: number) => (n >= 0 ? n * 2 : -n * 2 - 1)
+const unzigzag = (n: number) => (n % 2 === 0 ? n / 2 : -(n + 1) / 2)
 
 const writeVarint = (out: Array<number>, v: number) => {
   while (v >= 0x80) {
@@ -152,29 +190,41 @@ const writeVarint = (out: Array<number>, v: number) => {
   out.push(v)
 }
 
-/** Header JSON, then (run length, palette index) varint pairs over all pixels. Uncompressed. */
-export const pack = (header: Omit<Header, "stacks" | "size" | "truncated">, raster: Raster): Uint8Array => {
-  const runs: Array<number> = []
+/**
+ * Header JSON; the palette trie as (feature, parent) varint pairs; then pixel
+ * runs as varint tokens: `length << 1 | 1` copies the row above, `length << 1`
+ * is followed by the palette index it repeats. Uncompressed.
+ */
+export const pack = (header: Omit<Header, "entries" | "size" | "truncated">, raster: Raster): Uint8Array => {
+  const body: Array<number> = []
+  // entries are made in scan order, so neighbours are close: store differences, zigzagged
+  for (let e = 1; e < raster.top.length; e++) {
+    writeVarint(body, zigzag(raster.top[e]! - raster.top[e - 1]!))
+    writeVarint(body, e - raster.parent[e]!)
+  }
+  let last = 0
   const px = raster.pixels
+  const w = raster.size
   for (let i = 0; i < px.length;) {
-    const v = px[i]!
-    let j = i + 1
-    while (j < px.length && px[j] === v) j++
-    writeVarint(runs, j - i)
-    writeVarint(runs, v)
+    let j = i
+    if (i >= w && px[i] === px[i - w]) {
+      while (j < px.length && px[j] === px[j - w]) j++
+      writeVarint(body, ((j - i) << 1) | 1)
+    } else {
+      const v = px[i]!
+      while (j < px.length && px[j] === v && !(j >= w && px[j - w] === v && j > i)) j++
+      writeVarint(body, (j - i) << 1)
+      writeVarint(body, zigzag(v - last))
+      last = v
+    }
     i = j
   }
-  const full: Header = {
-    ...header,
-    size: raster.size,
-    truncated: raster.truncated,
-    stacks: raster.stacks.slice(1).map((s) => Array.from(s))
-  }
+  const full: Header = { ...header, size: raster.size, truncated: raster.truncated, entries: raster.top.length }
   const json = new TextEncoder().encode(JSON.stringify(full))
-  const out = new Uint8Array(4 + json.length + runs.length)
+  const out = new Uint8Array(4 + json.length + body.length)
   new DataView(out.buffer).setUint32(0, json.length, true)
   out.set(json, 4)
-  out.set(runs, 4 + json.length)
+  out.set(body, 4 + json.length)
   return out
 }
 
@@ -187,9 +237,7 @@ export interface Unpacked {
 export const unpack = (bytes: Uint8Array): Unpacked => {
   const len = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0, true)
   const header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + len))) as Header
-  if (header.v !== 1) throw new Error(`unknown pick tile version ${String(header.v)}`)
-  const pixels = new Uint32Array(header.size * header.size)
-  let p = 0
+  if (header.v !== 2) throw new Error(`unknown pick tile version ${String(header.v)}`)
   let i = 4 + len
   const read = () => {
     let v = 0
@@ -202,15 +250,38 @@ export const unpack = (bytes: Uint8Array): Unpacked => {
     } while (b & 0x80)
     return v
   }
+  const top = [-1]
+  const parent = [0]
+  const stacks: Array<Int32Array> = [new Int32Array(0)]
+  for (let e = 1; e < header.entries; e++) {
+    const f = top[e - 1]! + unzigzag(read())
+    const rest = e - read()
+    top.push(f)
+    parent.push(rest)
+    const tail = stacks[rest]!
+    const stack = new Int32Array(tail.length + 1)
+    stack[0] = f
+    stack.set(tail, 1)
+    stacks.push(stack)
+  }
+  const w = header.size
+  const pixels = new Uint32Array(w * w)
+  let p = 0
+  let last = 0
   while (i < bytes.length) {
-    const run = read()
-    const v = read()
-    if (v !== 0) pixels.fill(v, p, p + run)
+    const t = read()
+    const run = Math.floor(t / 2)
+    if (t & 1) {
+      // a run longer than a row copies pixels this run wrote: go a row at a time
+      for (let done = 0; done < run; done += w) pixels.copyWithin(p + done, p + done - w, p + done - w + Math.min(w, run - done))
+    } else {
+      const v = (last += unzigzag(read()))
+      if (v !== 0) pixels.fill(v, p, p + run)
+    }
     p += run
   }
-  const stacks = [new Int32Array(0), ...header.stacks.map((s) => Int32Array.from(s))]
   const features = header.features.map((f) => ({ layer: f[0] as number, id: f[1] as string | number, columns: f.slice(2) }))
-  return { header, raster: { size: header.size, pixels, stacks, truncated: header.truncated }, features }
+  return { header, raster: { size: w, pixels, stacks, top, parent, truncated: header.truncated }, features }
 }
 
 const through = async (bytes: Uint8Array, stream: TransformStream<Uint8Array, Uint8Array>): Promise<Uint8Array> =>
