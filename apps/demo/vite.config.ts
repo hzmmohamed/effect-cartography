@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process"
+import { fileURLToPath } from "node:url"
 import { defineConfig, type ViteDevServer } from "vite"
 
 /**
@@ -19,8 +21,28 @@ const tiles = () => ({
   }
 })
 
+/**
+ * The Backends page: a local XYZ/TileJSON server under /xyz, and the static
+ * files it reads (pre-styled PMTiles, FlatGeobuf) baked into public/backends/
+ * on start when missing or made for other plans (scripts/gen-backends.ts).
+ */
+const backends = () => ({
+  name: "stagemap-backends",
+  buildStart() {
+    execFileSync(process.execPath, ["scripts/gen-backends.ts", "--if-stale"], { cwd: fileURLToPath(new URL(".", import.meta.url)), stdio: "inherit" })
+  },
+  configureServer(server: ViteDevServer) {
+    server.middlewares.use("/xyz", (req, res, next) => {
+      server.ssrLoadModule("/src/backends/server.ts").then(
+        (m) => (m as typeof import("./src/backends/server.ts")).handle(req, res, next),
+        next
+      )
+    })
+  }
+})
+
 export default defineConfig({
-  plugins: [tiles()],
+  plugins: [tiles(), backends()],
   // MapLibre 6 loads its worker relative to its own module; pre-bundling breaks that URL.
   optimizeDeps: { exclude: ["maplibre-gl"] },
   worker: { format: "es" },
