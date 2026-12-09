@@ -1,0 +1,14 @@
+{
+  "name": "stagemap-poc",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.9.0",
+  "scripts": {
+    "dev": "pnpm --filter demo dev",
+    "build": "pnpm --filter demo build",
+    "check": "pnpm -r check",
+    "test": "pnpm -r test",
+    "bench": "pnpm --filter @stagemap/style bench",
+    "bench:browser": "pnpm --filter demo bench:browser"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "tsc -p tsconfig.json",
+    "bench:browser": "node --experimental-strip-types scripts/browser-bench.ts"
+  },
+  "dependencies": {
+    "@stagemap/style": "workspace:*",
+    "effect": "4.2.1",
+    "maplibre-gl": "6.21.0"
+  },
+  "devDependencies": {
+    "@maplibre/maplibre-gl-style-spec": "27.2.0",
+    "playwright-core": "1.65.2",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}

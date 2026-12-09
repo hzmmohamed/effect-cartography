@@ -1,0 +1,5 @@
+packages:
+  - packages/*
+  - apps/*
+minimumReleaseAgeExclude:
+  - '@maplibre/maplibre-gl-style-spec@27.2.0'

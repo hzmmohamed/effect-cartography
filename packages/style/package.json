@@ -1,0 +1,24 @@
+{
+  "name": "@stagemap/style",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "check": "tsc -p tsconfig.json && tsc -p type-tests",
+    "test": "vitest run",
+    "bench": "node --experimental-strip-types bench/run.ts"
+  },
+  "dependencies": {
+    "effect": "4.2.1"
+  },
+  "peerDependencies": {
+    "@maplibre/maplibre-gl-style-spec": "^27"
+  },
+  "devDependencies": {
+    "@maplibre/maplibre-gl-style-spec": "27.2.0",
+    "tinybench": "6.2.5",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
