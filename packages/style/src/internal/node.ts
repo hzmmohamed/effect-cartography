@@ -2,7 +2,8 @@
  * The expression tree. Every `Expr` is a thin typed wrapper around one of these
  * nodes; interpreters (the MapLibre compiler, the JS evaluator, the analyser)
  * pattern-match on `_tag`. Nodes are plain data except `Derived`, which carries
- * the host function that computes a field.
+ * the host function that computes a field (and, for a named derivation, the
+ * registry key another process can resolve it by).
  */
 import type { StateKey } from "../State.ts"
 import type { Status } from "../Status.ts"
@@ -16,6 +17,8 @@ export type Node =
     readonly source: string
     readonly field: string
     readonly fn: (properties: any) => unknown
+    /** Set by `Derivation.named`: the registry key, so the fn can cross a process boundary by name. */
+    readonly name?: string | undefined
   }
   | { readonly _tag: "State"; readonly key: StateKey<string, any> }
   | { readonly _tag: "Status"; readonly source: string; readonly status: Status<string> }
