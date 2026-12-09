@@ -8,7 +8,11 @@
  * ternaries for step, float equality on encoded values), but in doubles; the
  * GPU's float32 differs in the last bits only.
  */
+import { NULL } from "./Encode.ts"
 import type { Ir, RGBA } from "./Ir.ts"
+
+const NULL32 = Math.fround(NULL)
+const f32 = Math.fround
 
 export interface Env {
   readonly zoom: number
@@ -36,20 +40,20 @@ export const run = (ir: Ir, env: Env): Value => {
   const bool = (x: Ir) => run(x, env) as boolean
   switch (ir._tag) {
     case "Const":
-      return ir.value
+      return typeof ir.value === "number" ? f32(ir.value) : ir.value
     case "Zoom":
       return env.zoom
     case "Attr": {
       const v = env.attr(ir.slot)
-      return ir.ty === "bool" ? (v as number) > 0.5 : v
+      return ir.ty === "bool" ? (v as number) > 0.5 : typeof v === "number" ? f32(v) : v
     }
     case "State":
-      return env.state(ir.slot)
+      return f32(env.state(ir.slot))
     case "Theme":
       return env.theme(ir.slot)
     case "Status": {
       const i = Math.min(Math.max(0, Math.round(env.status(ir.channel))), ir.codes.length - 1)
-      return ir.codes[i]!
+      return f32(ir.codes[i]!)
     }
     case "Table": {
       const i = env.attr(ir.slot) as number
@@ -90,7 +94,7 @@ export const run = (ir: Ir, env: Env): Value => {
         case "coalesce": {
           for (const x of ir.args.slice(0, -1)) {
             const v = num(x)
-            if (v !== -1e30) return v
+            if (v !== NULL32) return v
           }
           return num(ir.args[ir.args.length - 1]!)
         }
