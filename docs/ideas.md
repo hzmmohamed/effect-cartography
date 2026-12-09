@@ -324,6 +324,11 @@ views cheap. It addresses no measured bottleneck.
 
 ### 10. WebGPU compute (not testable here)
 
+**Update.** WebGPU is now testable here in software: `--enable-unsafe-webgpu`
+gives headless Chromium a SwiftShader adapter (it cannot present to a canvas).
+`docs/typegpu.md` runs the layer's style evaluation as a compute pass and
+compares it with `Evaluate`.
+
 Collision on the GPU competes with idea 2, which removes collision from the
 client altogether. Picking costs 0.13 ms a move. Low priority until a profile
 on real hardware says otherwise.

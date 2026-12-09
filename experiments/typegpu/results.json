@@ -1,0 +1,351 @@
+{
+  "renderer": "SwiftShader (software WebGL and WebGPU)",
+  "stops": 5000,
+  "report": {
+    "tgl": {
+      "info": {
+        "tiers": {
+          "constant": 10,
+          "zoom": 1,
+          "attribute": 4,
+          "status": 3,
+          "state": 2,
+          "theme": 9
+        },
+        "fields": [
+          "load",
+          "mode",
+          "route"
+        ],
+        "featureBytes": 0,
+        "backend": "webgl2 (TypeGPU-generated GLSL)",
+        "shaderBytes": 6009
+      },
+      "drawnPixels": 102233,
+      "pageErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ]
+    },
+    "webgpu": {
+      "info": {
+        "tiers": {
+          "constant": 10,
+          "zoom": 1,
+          "attribute": 4,
+          "status": 3,
+          "state": 2,
+          "theme": 9
+        },
+        "fields": [
+          "load",
+          "mode",
+          "route"
+        ],
+        "featureBytes": 0,
+        "backend": "webgpu, to a texture",
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": true
+        },
+        "preferredCanvasFormat": "rgba8unorm",
+        "shaderBytes": 3433
+      },
+      "drawnPixels": 104567,
+      "evaluate": {
+        "features": 5000,
+        "js": {
+          "placement": "js",
+          "detail": "Evaluate.node on this thread",
+          "loadMs": 0.09999999403953552,
+          "runs": [
+            {
+              "evaluate": 19.700000002980232
+            },
+            {
+              "evaluate": 10.299999997019768
+            },
+            {
+              "evaluate": 5.600000008940697
+            }
+          ]
+        },
+        "gpu": {
+          "placement": "gpu",
+          "detail": "WebGPU compute pass (TypeGPU)",
+          "loadMs": 6.300000011920929,
+          "runs": [
+            {
+              "evaluate": 31.80000001192093,
+              "dispatch": 29.200000002980232,
+              "readback": 2.6000000089406967
+            },
+            {
+              "evaluate": 2.9000000059604645,
+              "dispatch": 2.6000000089406967,
+              "readback": 0.29999999701976776
+            },
+            {
+              "evaluate": 2.7999999970197678,
+              "dispatch": 2.4000000059604645,
+              "readback": 0.3999999910593033
+            },
+            {
+              "evaluate": 2.7999999970197678,
+              "dispatch": 2.5,
+              "readback": 0.29999999701976776
+            },
+            {
+              "evaluate": 2.7000000029802322,
+              "dispatch": 2.3999999910593033,
+              "readback": 0.30000001192092896
+            },
+            {
+              "evaluate": 2.7000000029802322,
+              "dispatch": 2.2999999970197678,
+              "readback": 0.4000000059604645
+            }
+          ]
+        },
+        "agreement": {
+          "color": 0,
+          "stroke": 0,
+          "radius": 4.76837158203125e-7,
+          "strokeWidth": 0,
+          "visibleMismatches": 0,
+          "rows": 5000
+        }
+      }
+    },
+    "glsl-spike": {
+      "info": {
+        "tiers": {
+          "constant": 10,
+          "zoom": 1,
+          "attribute": 4,
+          "status": 3,
+          "state": 2,
+          "theme": 9
+        },
+        "attributes": [
+          "a_load:num",
+          "a_mode:enum",
+          "a_route:enum"
+        ],
+        "vertexShaderBytes": 1925
+      },
+      "drawnPixels": 102233
+    },
+    "maplibre": {
+      "info": null,
+      "drawnPixels": 102276
+    }
+  },
+  "visual": {
+    "tgl": {
+      "pixels": 960000,
+      "drawnInMaplibre": 81853,
+      "differAtAll": 24953,
+      "differBy32of255": 83,
+      "shareOfDrawnDifferingBy32": 0.001
+    },
+    "webgpu": {
+      "pixels": 960000,
+      "drawnInMaplibre": 81853,
+      "differAtAll": 28282,
+      "differBy32of255": 83,
+      "shareOfDrawnDifferingBy32": 0.001
+    },
+    "glsl-spike": {
+      "pixels": 960000,
+      "drawnInMaplibre": 81853,
+      "differAtAll": 24953,
+      "differBy32of255": 83,
+      "shareOfDrawnDifferingBy32": 0.001
+    }
+  },
+  "rows": [
+    {
+      "stops": 5000,
+      "mode": "tgl",
+      "scenario": "load",
+      "measure": "to idle",
+      "medianMs": 23.7,
+      "maxMs": 23.7,
+      "samples": 1
+    },
+    {
+      "stops": 5000,
+      "mode": "tgl",
+      "scenario": "filter",
+      "measure": "to idle",
+      "medianMs": 16.3,
+      "maxMs": 105.9,
+      "samples": 6
+    },
+    {
+      "stops": 5000,
+      "mode": "tgl",
+      "scenario": "theme",
+      "measure": "to idle",
+      "medianMs": 111.2,
+      "maxMs": 152.1,
+      "samples": 6
+    },
+    {
+      "stops": 5000,
+      "mode": "tgl",
+      "scenario": "select",
+      "measure": "to idle",
+      "medianMs": 50.5,
+      "maxMs": 102.3,
+      "samples": 20
+    },
+    {
+      "stops": 5000,
+      "mode": "tgl",
+      "scenario": "pan",
+      "measure": "frame gap",
+      "medianMs": 50,
+      "maxMs": 100,
+      "samples": 90
+    },
+    {
+      "stops": 5000,
+      "mode": "webgpu",
+      "scenario": "load",
+      "measure": "to idle",
+      "medianMs": 90.4,
+      "maxMs": 90.4,
+      "samples": 1
+    },
+    {
+      "stops": 5000,
+      "mode": "webgpu",
+      "scenario": "filter",
+      "measure": "to idle",
+      "medianMs": 57.9,
+      "maxMs": 97.1,
+      "samples": 6
+    },
+    {
+      "stops": 5000,
+      "mode": "webgpu",
+      "scenario": "theme",
+      "measure": "to idle",
+      "medianMs": 100.5,
+      "maxMs": 106.3,
+      "samples": 6
+    },
+    {
+      "stops": 5000,
+      "mode": "webgpu",
+      "scenario": "select",
+      "measure": "to idle",
+      "medianMs": 52.5,
+      "maxMs": 55,
+      "samples": 20
+    },
+    {
+      "stops": 5000,
+      "mode": "webgpu",
+      "scenario": "pan",
+      "measure": "frame gap",
+      "medianMs": 16.7,
+      "maxMs": 16.8,
+      "samples": 90
+    },
+    {
+      "stops": 5000,
+      "mode": "glsl-spike",
+      "scenario": "load",
+      "measure": "to idle",
+      "medianMs": 11.5,
+      "maxMs": 11.5,
+      "samples": 1
+    },
+    {
+      "stops": 5000,
+      "mode": "glsl-spike",
+      "scenario": "filter",
+      "measure": "to idle",
+      "medianMs": 16.6,
+      "maxMs": 17,
+      "samples": 6
+    },
+    {
+      "stops": 5000,
+      "mode": "glsl-spike",
+      "scenario": "theme",
+      "measure": "to idle",
+      "medianMs": 33.3,
+      "maxMs": 33.5,
+      "samples": 6
+    },
+    {
+      "stops": 5000,
+      "mode": "glsl-spike",
+      "scenario": "select",
+      "measure": "to idle",
+      "medianMs": 16.7,
+      "maxMs": 16.9,
+      "samples": 20
+    },
+    {
+      "stops": 5000,
+      "mode": "glsl-spike",
+      "scenario": "pan",
+      "measure": "frame gap",
+      "medianMs": 16.7,
+      "maxMs": 16.8,
+      "samples": 90
+    },
+    {
+      "stops": 5000,
+      "mode": "maplibre",
+      "scenario": "load",
+      "measure": "to idle",
+      "medianMs": 148.8,
+      "maxMs": 148.8,
+      "samples": 1
+    },
+    {
+      "stops": 5000,
+      "mode": "maplibre",
+      "scenario": "filter",
+      "measure": "to idle",
+      "medianMs": 67,
+      "maxMs": 84.1,
+      "samples": 6
+    },
+    {
+      "stops": 5000,
+      "mode": "maplibre",
+      "scenario": "theme",
+      "measure": "to idle",
+      "medianMs": 50.1,
+      "maxMs": 64.6,
+      "samples": 6
+    },
+    {
+      "stops": 5000,
+      "mode": "maplibre",
+      "scenario": "select",
+      "measure": "to idle",
+      "medianMs": 16.7,
+      "maxMs": 21.2,
+      "samples": 20
+    },
+    {
+      "stops": 5000,
+      "mode": "maplibre",
+      "scenario": "pan",
+      "measure": "frame gap",
+      "medianMs": 16.7,
+      "maxMs": 16.8,
+      "samples": 90
+    }
+  ]
+}

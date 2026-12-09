@@ -21,6 +21,7 @@ packages/pick    @stagemap/pick: PickService ("what is under the pointer"): MapL
 apps/demo        Vite site: side-by-side comparison, composition, type safety, benchmarks
 experiments      research spikes and the per-interaction profiler (see docs/ideas.md)
                  experiments/pocketjs: the demo style on PocketJS's core (see docs/pocketjs.md)
+                 experiments/typegpu: the stop layer through TypeGPU, on WebGPU and WebGL2 (see docs/typegpu.md)
 ```
 
 ## Run it
@@ -424,6 +425,21 @@ on PocketJS's own core. In short:
 - One node per feature is over a handheld's budget at 600 stops. The same map
   cooked into indexed tiles takes 11 nodes and 0.9 MB for z10–15, and a theme
   switch or route filter is a 1 KB palette.
+
+## TypeGPU as a way to write the shaders
+
+`docs/typegpu.md` asks what [TypeGPU](https://docs.swmansion.com/TypeGPU/)
+offers the shader target, with a spike in `experiments/typegpu/`. In short
+(software rendering; real-GPU numbers pending):
+
+- An Effect Schema maps to a TypeGPU struct with field names checked by `tsc`,
+  and the layer's expressions compile to one typed tree that TypeGPU prints as
+  WGSL and as GLSL. Both draw the same picture as the hand-written shader.
+- `@typegpu/gl`'s WebGL root cannot draw the layer, but its GLSL generator
+  alone puts TypeGPU-written shaders inside a MapLibre custom layer.
+- The same generated function runs as a compute pass and agrees with
+  `Evaluate` on every feature. It costs 78–112 KB gzip against 4.5 KB, through
+  a seam that is not a public API, so the hand-written target stays the plan.
 
 ## Limits of the POC
 

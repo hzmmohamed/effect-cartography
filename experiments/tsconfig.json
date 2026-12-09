@@ -1,6 +1,6 @@
 {
   "extends": "../tsconfig.base.json",
-  "compilerOptions": { "types": ["vite/client", "node"], "lib": ["ES2023", "DOM", "DOM.Iterable"] },
+  "compilerOptions": { "types": ["vite/client", "node", "@webgpu/types"], "lib": ["ES2023", "DOM", "DOM.Iterable"] },
   "include": ["."],
   "exclude": ["node_modules", "out", "pocketjs/vendor", "pocketjs/out"]
 }
