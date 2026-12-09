@@ -9,6 +9,8 @@
     "spike:gpu-tiers": "node gpu-tiers/run.ts",
     "spike:labels": "node labels/run.ts",
     "spike:offscreen": "node offscreen/run.ts",
+    "spike:slots": "node slots/run.ts",
+    "spike:slots:gpu": "node slots/gpu-run.ts",
     "pocketjs:fetch": "node pocketjs/fetch.ts",
     "pocketjs:target": "node pocketjs/target/run.ts",
     "pocketjs:tape": "node --expose-gc pocketjs/tape/run.ts",
