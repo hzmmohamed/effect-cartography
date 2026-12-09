@@ -1,0 +1,731 @@
+{
+  "node": "v24.22.3",
+  "args": {
+    "counts": [
+      50000
+    ],
+    "zooms": [
+      12,
+      14
+    ],
+    "depths": [
+      4,
+      8
+    ],
+    "budget": 64
+  },
+  "q1": [
+    {
+      "stops": 50000,
+      "z": 12,
+      "tiles": 9,
+      "elementsPerTile": 11197,
+      "slots": 48,
+      "classes": 12,
+      "cookedEntries": 72,
+      "drawnPixels": [
+        260158,
+        24246,
+        26264,
+        21618,
+        21763,
+        24016,
+        26226,
+        25589,
+        24928,
+        23679,
+        21983,
+        23347,
+        25785
+      ],
+      "wrongPixels": {
+        "A": {
+          "worst": 6039,
+          "total": 29286,
+          "perState": [
+            0,
+            6039,
+            2661,
+            3715,
+            3787,
+            2064,
+            4490,
+            2354,
+            1884,
+            839,
+            906,
+            547,
+            0
+          ]
+        },
+        "B": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "B0": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "E": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C4": {
+          "worst": 573,
+          "total": 848,
+          "perState": [
+            0,
+            573,
+            191,
+            84,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "D4": {
+          "worst": 573,
+          "total": 848,
+          "perState": [
+            0,
+            573,
+            191,
+            84,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C8": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "D8": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "patch": {
+        "pixelsPerTile": 2286,
+        "shareOfDrawn": 0.079,
+        "maxStacksPerTile": 2325
+      },
+      "classPlanesPerTile": 8.4,
+      "stacks": {
+        "depth4": {
+          "global": 2850,
+          "maxPerTile": 2166,
+          "longest": 4,
+          "truncatedPixels": 765,
+          "minimalGlobal": 2850,
+          "minimalMaxPerTile": 2166
+        },
+        "depth8": {
+          "global": 3337,
+          "maxPerTile": 2374,
+          "longest": 6,
+          "truncatedPixels": 0,
+          "minimalGlobal": 3337,
+          "minimalMaxPerTile": 2374
+        }
+      },
+      "bytesPerTileKB": {
+        "A": {
+          "packbits": 27.4,
+          "gzip": 11.5
+        },
+        "B": {
+          "packbits": 191,
+          "gzip": 49.7
+        },
+        "B0": {
+          "packbits": 59.2,
+          "gzip": 14.9
+        },
+        "E": {
+          "packbits": 37.1,
+          "gzip": 15.5
+        },
+        "D4": {
+          "packbits": 39.6,
+          "gzip": 14.5
+        },
+        "C4 (pick wire format)": {
+          "packbits": null,
+          "gzip": 14.9
+        },
+        "D8": {
+          "packbits": 39.8,
+          "gzip": 14.7
+        },
+        "C8 (pick wire format)": {
+          "packbits": null,
+          "gzip": 15
+        }
+      },
+      "costMs9Tiles": {
+        "rerender": {
+          "route": 6.56,
+          "theme": 44.53
+        },
+        "A": {
+          "paletteRoute": 0.03,
+          "paletteTheme": 0.07,
+          "expand": 2.76
+        },
+        "E": {
+          "paletteRoute": 0.05,
+          "expand": 2.86
+        },
+        "B": {
+          "compose": 1.55
+        },
+        "B0": {
+          "compose": 0.86
+        },
+        "C4": {
+          "compose": 9.62
+        },
+        "D4": {
+          "paletteRoute": 0.06,
+          "paletteTheme": 0.06,
+          "expand": 2.54
+        },
+        "C8": {
+          "compose": 9.5
+        },
+        "D8": {
+          "paletteRoute": 0.07,
+          "paletteTheme": 0.06,
+          "expand": 2.75
+        }
+      },
+      "makeMs9Tiles": {
+        "A": 42.49,
+        "B": 111.93,
+        "C4": 180.79,
+        "C8": 270.03
+      }
+    },
+    {
+      "stops": 50000,
+      "z": 14,
+      "tiles": 9,
+      "elementsPerTile": 3303,
+      "slots": 48,
+      "classes": 12,
+      "cookedEntries": 72,
+      "drawnPixels": [
+        576005,
+        55919,
+        59411,
+        58010,
+        55787,
+        59180,
+        57119,
+        55128,
+        64117,
+        62628,
+        55403,
+        71841,
+        56495
+      ],
+      "wrongPixels": {
+        "A": {
+          "worst": 34490,
+          "total": 135033,
+          "perState": [
+            0,
+            34490,
+            11145,
+            18555,
+            9192,
+            7570,
+            16845,
+            12979,
+            10114,
+            4520,
+            4617,
+            3119,
+            1887
+          ]
+        },
+        "B": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "B0": {
+          "worst": 4140,
+          "total": 4140,
+          "perState": [
+            4140,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "E": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C4": {
+          "worst": 220,
+          "total": 470,
+          "perState": [
+            0,
+            220,
+            179,
+            0,
+            1,
+            0,
+            6,
+            0,
+            0,
+            60,
+            0,
+            4,
+            0
+          ]
+        },
+        "D4": {
+          "worst": 220,
+          "total": 470,
+          "perState": [
+            0,
+            220,
+            179,
+            0,
+            1,
+            0,
+            6,
+            0,
+            0,
+            60,
+            0,
+            4,
+            0
+          ]
+        },
+        "C8": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "D8": {
+          "worst": 0,
+          "total": 0,
+          "perState": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "patch": {
+        "pixelsPerTile": 11517,
+        "shareOfDrawn": 0.18,
+        "maxStacksPerTile": 3084
+      },
+      "classPlanesPerTile": 11,
+      "stacks": {
+        "depth4": {
+          "global": 4395,
+          "maxPerTile": 3047,
+          "longest": 4,
+          "truncatedPixels": 470,
+          "minimalGlobal": 4395,
+          "minimalMaxPerTile": 3047
+        },
+        "depth8": {
+          "global": 4601,
+          "maxPerTile": 3157,
+          "longest": 5,
+          "truncatedPixels": 0,
+          "minimalGlobal": 4601,
+          "minimalMaxPerTile": 3157
+        }
+      },
+      "bytesPerTileKB": {
+        "A": {
+          "packbits": 38.3,
+          "gzip": 17.5
+        },
+        "B": {
+          "packbits": 334.3,
+          "gzip": 72.1
+        },
+        "B0": {
+          "packbits": 86.2,
+          "gzip": 25
+        },
+        "E": {
+          "packbits": 66.2,
+          "gzip": 28.3
+        },
+        "D4": {
+          "packbits": 88.4,
+          "gzip": 25.7
+        },
+        "C4 (pick wire format)": {
+          "packbits": null,
+          "gzip": 26.7
+        },
+        "D8": {
+          "packbits": 88.4,
+          "gzip": 25.8
+        },
+        "C8 (pick wire format)": {
+          "packbits": null,
+          "gzip": 26.8
+        }
+      },
+      "costMs9Tiles": {
+        "rerender": {
+          "route": 8.09,
+          "theme": 36.95
+        },
+        "A": {
+          "paletteRoute": 0.01,
+          "paletteTheme": 0.04,
+          "expand": 2.87
+        },
+        "E": {
+          "paletteRoute": 0.07,
+          "expand": 2.99
+        },
+        "B": {
+          "compose": 1.69
+        },
+        "B0": {
+          "compose": 1.01
+        },
+        "C4": {
+          "compose": 11.26
+        },
+        "D4": {
+          "paletteRoute": 0.09,
+          "paletteTheme": 0.08,
+          "expand": 2.7
+        },
+        "C8": {
+          "compose": 10.76
+        },
+        "D8": {
+          "paletteRoute": 0.09,
+          "paletteTheme": 0.06,
+          "expand": 2.56
+        }
+      },
+      "makeMs9Tiles": {
+        "A": 33.15,
+        "B": 105.97,
+        "C4": 162.4,
+        "C8": 189.37
+      }
+    }
+  ],
+  "pick": [
+    {
+      "stops": 50000,
+      "z": 14,
+      "tiles": 9,
+      "pickClassesFitSlotClasses": true,
+      "pickOnly": {
+        "gzipBytes": 39591,
+        "rawBytes": 80104,
+        "paletteEntries": 3731,
+        "truncatedPx": 289,
+        "makeMs": 8.32
+      },
+      "drawOnlyStackPlane": {
+        "gzipBytes": 27421,
+        "rawBytes": 47611
+      },
+      "unified": {
+        "gzipBytes": 66132,
+        "rawBytes": 137084,
+        "paletteEntries": 7901,
+        "truncatedPx": 1,
+        "makeMs": 15.31
+      },
+      "agreement": {
+        "pixelsWithAHit": 680297,
+        "same": 680061
+      }
+    }
+  ],
+  "explosion": [
+    {
+      "variant": "demo",
+      "budget": 64,
+      "slots": 48,
+      "classes": 12,
+      "colourResiduals": 8,
+      "factored": 20,
+      "maxSlotsPerTile": 48,
+      "holes": [],
+      "holedRoles": []
+    },
+    {
+      "variant": "demo",
+      "budget": "none",
+      "slots": 48,
+      "classes": 12,
+      "colourResiduals": 8,
+      "factored": 20,
+      "maxSlotsPerTile": 48,
+      "holes": [],
+      "holedRoles": []
+    },
+    {
+      "variant": "threshold-in-state",
+      "budget": 64,
+      "slots": 36,
+      "classes": 12,
+      "colourResiduals": 7,
+      "factored": 19,
+      "maxSlotsPerTile": 36,
+      "holes": [
+        "stop-dots.fill: derived(stops.load) (2590 values)"
+      ],
+      "holedRoles": [
+        "fill"
+      ]
+    },
+    {
+      "variant": "threshold-in-state",
+      "budget": "none",
+      "slots": 9922,
+      "classes": 12,
+      "colourResiduals": 2972,
+      "factored": 2984,
+      "maxSlotsPerTile": 2983,
+      "holes": [],
+      "holedRoles": []
+    },
+    {
+      "variant": "id-in-state",
+      "budget": 64,
+      "slots": 48,
+      "classes": 24,
+      "colourResiduals": 8,
+      "factored": 32,
+      "maxSlotsPerTile": 48,
+      "holes": [
+        "stop-dots.visible: get(id) (50000 values)"
+      ],
+      "holedRoles": [
+        "visible"
+      ]
+    },
+    {
+      "variant": "id-in-state",
+      "budget": "none",
+      "slots": 50024,
+      "classes": 50012,
+      "colourResiduals": 8,
+      "factored": 50020,
+      "maxSlotsPerTile": 4133,
+      "holes": [],
+      "holedRoles": []
+    },
+    {
+      "variant": "continuous-ramp",
+      "budget": 64,
+      "slots": 36,
+      "classes": 12,
+      "colourResiduals": 5,
+      "factored": 17,
+      "maxSlotsPerTile": 36,
+      "holes": [
+        "stop-dots.fill: min(max(derived(stops.load),0),1.5) (2590 values)"
+      ],
+      "holedRoles": [
+        "fill"
+      ]
+    },
+    {
+      "variant": "continuous-ramp",
+      "budget": "none",
+      "slots": 9922,
+      "classes": 12,
+      "colourResiduals": 2594,
+      "factored": 2606,
+      "maxSlotsPerTile": 2983,
+      "holes": [],
+      "holedRoles": []
+    },
+    {
+      "variant": "two-class-dimensions",
+      "budget": 64,
+      "slots": 504,
+      "classes": 252,
+      "colourResiduals": 8,
+      "factored": 260,
+      "maxSlotsPerTile": 436,
+      "holes": [],
+      "holedRoles": []
+    },
+    {
+      "variant": "two-class-dimensions",
+      "budget": "none",
+      "slots": 504,
+      "classes": 252,
+      "colourResiduals": 8,
+      "factored": 260,
+      "maxSlotsPerTile": 436,
+      "holes": [],
+      "holedRoles": []
+    }
+  ]
+}
