@@ -31,22 +31,22 @@ describe("Budget presets", () => {
 })
 
 describe("Budget formulas", () => {
-  it("node tree: a node per feature, a group per visibility class, world and root", () => {
+  it("node tree: a node per feature, a group per visibility class, and the world", () => {
     const b = compileWith(Budget.ax333.standard)
     const dots = b.layers.find((l) => l.id === "stop-dots")!
     expect(dots.estimate.nodes).toBe(600 + 12) // 600 stops + 12 route groups
     expect(b.layers.find((l) => l.id === "paper")!.estimate.nodes).toBe(1)
-    expect(b.total.nodes).toBe(1 + 612 + 2)
-    expect(b.total.memoryBytes).toBe(0.7 * 1024 * 1024 + 615 * 3 * 1024)
+    expect(b.total.nodes).toBe(1 + 612 + 1)
+    expect(b.total.memoryBytes).toBe(0.7 * 1024 * 1024 + 614 * 3 * 1024)
     const ops = Object.fromEntries(b.interactions.map((i) => [i.name, i.ops]))
     expect(ops).toEqual({
       "setState(selectedRoute)": 12,
       "setStatus(stops)": 1,
       theme: 1,
       "pan or zoom inside a level": 3,
-      "level change": 5 * 615 + 2000
+      "level change": 5 * 614 + 2000
     })
-    expect(b.total.opsPerChange).toBe(5 * 615 + 2000)
+    expect(b.total.opsPerChange).toBe(5 * 614 + 2000)
     expect(b.total.opsPerIdleFrame).toBe(0)
   })
 
@@ -54,7 +54,7 @@ describe("Budget formulas", () => {
     const routes = Style.make(Layer.background("paper", { color: Expr.theme("paper") }))
     const withLines = Style.concat(routes, style)
     const b = Compile.compileSync(withLines, light, { budget: Budget.ax333.hard, hints }).report.budget!
-    expect(b.total.nodes).toBe(1 + 1 + 612 + 2)
+    expect(b.total.nodes).toBe(1 + 1 + 612 + 1)
   })
 
   it("maplibre: worker time per state change is features × 6.5 µs; status is one feature-state call", () => {
@@ -89,7 +89,7 @@ describe("Budget formulas", () => {
     expect(b.status).toBe("over")
     const nodes = b.checks.find((c) => c.limit === "nodes")!
     expect(nodes.status).toBe("over")
-    expect(nodes.reason).toMatch(/^604 > 145 \(4\.2×\)/)
+    expect(nodes.reason).toMatch(/^603 > 145 \(4\.2×\)/)
     expect(b.layers.find((l) => l.id === "stop-dots")!.status).toBe("over")
     expect(b.layers.find((l) => l.id === "paper")!.status).toBe("pass")
     expect(b.missing).toEqual(["distinct.stops.route", "sample.stops"])

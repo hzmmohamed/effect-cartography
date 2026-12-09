@@ -33,7 +33,7 @@ export interface Options {
   /** Points evaluated per interval. Default 20. */
   readonly samples?: number
   /** Properties of one representative feature per source id, for sizes that read feature fields. */
-  readonly features?: Readonly<Record<string, Readonly<Record<string, unknown>>>>
+  readonly features?: Readonly<Record<string, object>>
 }
 
 export interface LevelError {
@@ -53,8 +53,8 @@ export interface PropertyError {
 }
 
 /** Relative error at zoom `z` for a level drawn at `level`. */
-export const errorAt = (node: Node, level: number, z: number, mode: Mode, properties: Readonly<Record<string, unknown>> = {}): number | undefined => {
-  const v = (zoom: number) => Evaluate.node(node, { zoom, properties })
+export const errorAt = (node: Node, level: number, z: number, mode: Mode, properties: object = {}): number | undefined => {
+  const v = (zoom: number) => Evaluate.node(node, { zoom, properties: properties as Readonly<Record<string, unknown>> })
   const base = v(level)
   const wanted = v(z)
   if (typeof base !== "number" || typeof wanted !== "number" || !(wanted > 0)) return undefined

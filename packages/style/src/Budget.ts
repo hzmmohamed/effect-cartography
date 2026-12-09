@@ -136,10 +136,10 @@ export interface Hints {
   /** Distinct values of a field, per source: `{ stops: { route: 12 } }`. For node-tree visibility groups. */
   readonly distinct?: Readonly<Record<string, Readonly<Record<string, number>>>>
   /** One representative GeoJSON feature per source: its JSON size and its properties (for zoom error). */
-  readonly sample?: Readonly<Record<string, { readonly geometry: unknown; readonly properties: Readonly<Record<string, unknown>> }>>
+  readonly sample?: Readonly<Record<string, { readonly geometry: unknown; readonly properties: object }>>
   /** Each source's extent `[west, south, east, north]`, for features per tile. */
   readonly extent?: Readonly<Record<string, readonly [number, number, number, number]>>
-  /** Busiest-tile density over the mean (1: uniform). The demo's radial network measures about 6. */
+  /** Busiest-tile density over the mean (1: uniform). The demo's radial network measures about 4.5. */
   readonly peak?: Readonly<Record<string, number>>
   /** Zoom for tile estimates. Default 14. */
   readonly zoom?: number
@@ -194,13 +194,13 @@ export const formulas: ReadonlyArray<Formula> = [
     quantity: "bytesPerTile",
     model: "maplibre",
     formula: "busiest-tile features × (10 B + 8 B × fields kept + 3 B × vertices); busiest-tile features = features × min(1, tile area / extent area × peak); fields kept = fields the style reads + the id",
-    checked: "fitted on raw tiles (6 fields: 56–59 B a point at 10k and 50k, z10–14, bench-tiles.json); derived tiles (7 fields) predict 66 B, measured 70 (−6%). peak 6 for the demo: 326 vs 335 features per z14 tile at 10k, 1,630 vs 1,674 at 50k. Line bytes not checked"
+    checked: "fitted on raw tiles (6 fields: 56–59 B a point at 10k and 50k, z10–14, bench-tiles.json); derived tiles (7 fields) predict 66 B, measured 70 (−6%). peak 4.5 for the demo (fitted at 10k): 335 vs 335 features per z14 tile at 10k, 1,695 vs 1,674 at 50k (+1%). Line bytes not checked"
   },
   {
     quantity: "memoryBytes",
     model: "maplibre",
     formula: "Σ sources: features × JSON length of the sample feature (the GeoJSON MapLibre is handed; its worker copy and buckets are not counted)",
-    checked: "10k stops + 12 routes: bench-tiles.json geojsonBytes 2,058,198"
+    checked: "bench-tiles.json geojsonBytes: 2,030,328 vs 2,058,198 at 10k stops (−1%), 10,070,328 vs 10,377,229 at 50k (−3%)"
   },
   {
     quantity: "drawCalls",
@@ -211,20 +211,20 @@ export const formulas: ReadonlyArray<Formula> = [
   {
     quantity: "nodes",
     model: "node-tree",
-    formula: "per layer: features (circle, symbol, fill), features × (vertices − 1) (line), 1 (background); + one group per visibility class of a state-reading visibleWhen; + 2 (world, root)",
-    checked: "PocketJS toy 1: 600 + 936 + 36 + 2 = 1,574 nodes (budget.json)"
+    formula: "per layer: features (circle, symbol, fill), features × (vertices − 1) (line), 1 (background); + one group per visibility class of a state-reading visibleWhen; + 1 (the world node)",
+    checked: "PocketJS toy 1: 1 + 936 + 600 + 36 + 1 = 1,574 nodes (budget.json), exact"
   },
   {
     quantity: "memoryBytes",
     model: "node-tree",
     formula: "0.7 MiB + 3 KiB × nodes",
-    checked: "PocketJS toy 1: 5.3 / 9.4 / 33.6 MB at 600 / 2,000 / 10,000 stops; the formula gives 5.2 / 9.3 / 32.7 (within 3%)"
+    checked: "PocketJS toy 1: 5.3 / 9.4 / 33.6 MB at 600 / 2,000 / 10,000 stops; the formula gives 5.3 / 9.4 / 32.9 MiB (within 3%)"
   },
   {
     quantity: "opsPerChange",
     model: "node-tree",
     formula: "state: visibility groups of the layers whose visibleWhen reads it (+1 loadStyles if another property reads it); status: 1; theme: 1; pan: 3; level change: 5 × nodes + 2,000",
-    checked: "PocketJS toy 1: route filter 36, hover + select 2, theme 1, pan 3; rebuild 9,667 / 16,667 / 56,667 ops (exact at all three sizes)"
+    checked: "PocketJS toy 1: route filter 36, hover + select 2, theme 1, pan 3; rebuild 9,667 / 16,667 / 56,667 ops at 600 / 2,000 / 10,000 stops, formula +2.1% / +1.2% / +0.4%"
   },
   {
     quantity: "opsPerIdleFrame",
@@ -452,7 +452,7 @@ export const estimate = (compiled: Compiled, style: Style<string>, budget: Budge
         }
       })
     }
-    total.nodes = perLayer.reduce((s, l) => s + (l.estimate.nodes ?? 0), 0) + 2
+    total.nodes = perLayer.reduce((s, l) => s + (l.estimate.nodes ?? 0), 0) + 1
     total.drawCalls = total.nodes
     total.memoryBytes = c.nodeBaseBytes + total.nodes * c.nodeBytes
 
@@ -504,7 +504,7 @@ export const estimate = (compiled: Compiled, style: Style<string>, budget: Budge
   })
   const topZoom = zoomErrors.reduce<ZoomError.PropertyError | undefined>((m, z) => (!m || z.worst > m.worst ? z : m), undefined)
   const checks = check(budget.limits, total, {
-    nodes: "all layers + world and root",
+    nodes: "all layers + the world node",
     drawCalls: budget.model === "maplibre" ? "every layer in every tile in view" : "one per node",
     memoryBytes: budget.model === "maplibre" ? "the GeoJSON handed to the map" : "wasm heap for the node tree",
     bytesPerTile: `busiest tile at z${zoom}`,
