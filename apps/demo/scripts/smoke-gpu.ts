@@ -68,7 +68,7 @@ try {
     const { width, height } = d.map.getCanvas().getBoundingClientRect()
     for (let i = view.columns!.count - 1; i >= 0; i--) {
       const f = view.columns!.rows[i]!
-      const c = (f.geometry as { coordinates: [number, number] }).coordinates
+      const c = (f.geometry as unknown as { coordinates: [number, number] }).coordinates
       const p = d.map.project(c)
       if (p.x < 40 || p.y < 40 || p.x > width - 40 || p.y > height - 40) continue
       const picked = d.pick(p.x, p.y)

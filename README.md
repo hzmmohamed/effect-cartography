@@ -36,6 +36,8 @@ pnpm smoke            # drives the Compare, Split, Targets, Backends and Pick pa
 pnpm bench:tiles      # tile maker per tier (Node) → apps/demo/src/generated/bench-tiles.json
 pnpm bench:split      # Split page placements × tiers (headless Chromium, ≤ 5 min) → bench-split.json
 pnpm bench:backends   # Backends page: each backend cold vs warm cache (headless Chromium) → bench-backends.json
+pnpm bench:gpu        # GPU tab through its remote runner (headless Chromium, ≤ 5 min) → bench-gpu.json; --quick: 5k, all modes
+pnpm --filter demo serve:gpu-remote   # serve the GPU runner to another machine (port 5174) → bench-gpu-remote.json
 pnpm --filter demo gen:backends   # bake public/backends/ (also run by Vite on start when stale)
 pnpm --filter demo gen:tilejson   # TileJSON → typed Sources: src/backends/generated/remote-sources.ts
 pnpm bench:pick-tiles # pick tile bytes and make time (Node) → bench-pick-tiles.json
@@ -290,6 +292,49 @@ latest-move-wins hovering on top. Three Layers provide it:
   pixel of a circle's edge.
 - The server index is within 0.5–2% of MapLibre but needs 2–3 ms per pick even
   over loopback.
+
+## GPU: data layers as shaders, inside MapLibre
+
+`Compile.compile(style, { target: Target.gpu() })` compiles circle and line
+layers to WebGL2 programs drawn as MapLibre custom layers, at their place in the
+layer order; MapLibre keeps the background, labels, camera and gestures. Each
+subtree is bound at the rate its dependency tier changes:
+
+| tier | bound as | a change costs |
+|---|---|---|
+| static | constant in the shader | a program rebuild |
+| theme token, static colour maths | one vec4 uniform per distinct expression | one uniform |
+| `feature:<src>` | vertex attribute, evaluated once per feature on the CPU (a compiled closure) | one upload |
+| feature tier picking between themed colours | an index attribute and a table of theme uniforms | as its parts |
+| `zoom` | one uniform | nothing |
+| `state` | one uniform per key | one uniform |
+| `status:<src>` | one texel per feature (RGBA8UI, up to 4 statuses) | one texel |
+
+- **Unsupported means MapLibre, decided at compile time.** Symbols, fills,
+  backgrounds, imported JSON, a `concat` that reads state, a miter join or a
+  dasharray stay ordinary MapLibre layers, and `report.gpu` says why per layer.
+  `Target.gpu({ strict: true })` makes that a `CompileError` for circle and
+  line layers. String building on feature data alone is fine: it runs once
+  per feature on the CPU.
+- **Same runtime calls.** `setState` → uniforms, `setStatus` → a texel,
+  `setDataUnchecked`/`load` → one column build and upload (MapLibre only gets
+  the fields its own layers read), `restyle` → uniforms, a program rebuild only
+  when the shader text changes, a re-upload only when the attributes change.
+- **Picking:** `@stagemap/pick`'s `Gpu.layer` is a `PickService` over the
+  uploaded columns (a flatbush index, then the layer's own shader logic in JS
+  for the radius and `visibleWhen`).
+- **Instancing** is `"auto"` by default: instanced on hardware, four vertices per
+  feature on software renderers (SwiftShader runs instances one at a time).
+  Attribute 0 is always per vertex (ANGLE on Mesa draws nothing otherwise).
+- **Checked three ways:** a JS mirror of the shader IR against `Evaluate` over
+  random expressions, features, zooms, states, statuses and themes (unit tests);
+  the generated GLSL run with transform feedback against `Evaluate` (smoke); the
+  picture against MapLibre's (smoke: 0.19% of drawn pixels differ by > 32/255).
+- **Limits:** mercator only (skipped on the globe), no pitch-scaled circles,
+  round joins only, translucent lines darken where their segments overlap,
+  float32 positions relative to an origin (fine to about z18), no fill layers,
+  no tiling (every feature is drawn every frame), a lost WebGL context is not
+  restored.
 
 ## Where the time goes, and what could change it
 

@@ -19,7 +19,9 @@ const q = new URLSearchParams(location.search)
 const initial: Config = {
   target: q.get("target") === "maplibre" ? "maplibre" : "gpu",
   instanced: (["auto", "on", "off"] as const).find((x) => x === q.get("instanced")) ?? "auto",
-  n: Number(q.get("n") ?? 50_000)
+  n: Number(q.get("n") ?? 50_000),
+  // the remote runner's benchmarks only (`?fade=0`); interactive use keeps MapLibre's label fade
+  ...(q.has("fade") ? { fadeDuration: Number(q.get("fade")) } : {})
 }
 
 declare global {
@@ -167,7 +169,7 @@ export const gpuPage = () => {
     h("div", { class: "controls" }, targetSel, instSel, nSel, routeSel, themeBtn, randomBtn, hover),
     mapEl,
     h("h3", {}, "Time to idle, per action"),
-    h("p", { class: "muted" }, "Measured here, in this browser. The label fade is MapLibre's default (300 ms); labels show from z14."),
+    h("p", { class: "muted" }, "Measured here, in this browser. The label fade is MapLibre's default (300 ms): the labels stay in MapLibre and read the route filter too, so a filter waits for their fade before the map is idle, even below z14 where they are hidden. The benchmarks run with the fade off and say so."),
     log,
     stats,
     h("h3", {}, "Where each layer is drawn"),

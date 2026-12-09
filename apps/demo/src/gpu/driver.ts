@@ -18,6 +18,13 @@ export interface Config {
   readonly target: Renderer
   readonly instanced: Instancing
   readonly n: number
+  /**
+   * Benchmarks only: MapLibre's label fade. Its default (300 ms) delays
+   * `idle` after any change to a symbol layer, including a state change the
+   * labels read while they are hidden below their minzoom, so it would hide
+   * the data layers' own cost. Interactive pages leave it unset.
+   */
+  readonly fadeDuration?: number
 }
 
 export interface Timing {
@@ -78,8 +85,9 @@ export const create = (container: HTMLElement, config: Config): Driver => {
   let route: string | null = null
   let instanced = config.instanced
   let current = compile(config, theme)
-  // the label fade stays at MapLibre's default: an interactive page must not set fadeDuration: 0
+  // the label fade stays at MapLibre's default unless a benchmark asks (see Config.fadeDuration)
   const map = new maplibregl.Map({
+    ...(config.fadeDuration === undefined ? {} : { fadeDuration: config.fadeDuration }),
     container,
     style: current.spec as maplibregl.StyleSpecification,
     center: [center[0], center[1]],
