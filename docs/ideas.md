@@ -194,7 +194,7 @@ with tests (**speculation**).
 
 **Mechanism.** Each point gets `lz`, the lowest integer zoom at which its label
 fits, from a greedy pass in priority order (`experiments/labels/Precompute.ts`,
-90 lines). A label placed at zoom z stays placed above it, so one number
+80 lines). A label placed at zoom z stays placed above it, so one number
 describes every zoom. The layer filters on `lz <= zoom` and tells MapLibre not
 to collide (`text-allow-overlap`, `text-ignore-placement`). The result reads no
 camera, user or state, so it can be baked into tiles and cached for everyone.
