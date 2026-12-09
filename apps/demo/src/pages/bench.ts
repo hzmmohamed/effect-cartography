@@ -55,6 +55,33 @@ const browserResults = (rows: ReadonlyArray<Row>, caption: string) => {
   return h("div", {}, h("p", { class: "muted" }, caption), sel, holder, table(rows))
 }
 
+/**
+ * Validation cost per tick, one group per payload size, one bar per level. The
+ * scale is shared within a group; "for scale" rows show what a raw decode and
+ * setData's own copy cost on the same data.
+ */
+const validationChart = (rows: ReadonlyArray<{ n: number; task: string; meanMs: number; p99Ms: number }>) => {
+  const sizes = [...new Set(rows.map((r) => r.n))]
+  const fmt = (x: number) => (x < 0.01 ? `${(x * 1000).toFixed(1)} µs` : x < 1 ? `${x.toFixed(2)} ms` : `${x.toFixed(1)} ms`)
+  return h("div", { class: "chart" },
+    h("div", { class: "legend" },
+      h("span", { class: "sw sw-staged" }), "validation level",
+      h("span", { class: "sw sw-raw" }), "for scale (not a level)"),
+    ...sizes.map((n) => {
+      const group = rows.filter((r) => r.n === n)
+      const max = Math.max(...group.map((r) => r.meanMs))
+      return h("div", { class: "bar-group" },
+        h("div", { class: "bar-title" }, `${n.toLocaleString()} vehicles`, h("span", { class: "muted" }, ` · ${((group[0]!.meanMs / 100) * 100).toFixed(1)}% of a 10 Hz tick for Full`)),
+        ...group.map((r) => {
+          const scale = r.task.startsWith("for scale")
+          return h("div", { class: "bar-row bar-row-wide", title: `mean ${fmt(r.meanMs)}, p99 ${fmt(r.p99Ms)}` },
+            h("span", { class: "bar-label" }, r.task.replace("for scale: ", "")),
+            h("span", { class: "bar-track" }, h("span", { class: `bar ${scale ? "bar-raw" : "bar-staged"}`, style: `width:${(r.meanMs / max) * 100}%` })),
+            h("span", { class: "bar-value" }, fmt(r.meanMs)))
+        }))
+    }))
+}
+
 export const benchPage = () => {
   const stage = h("div", { class: "stage" })
   const status = h("span", { class: "muted" })
@@ -93,6 +120,12 @@ export const benchPage = () => {
     h("table", { class: "num" },
       h("thead", {}, h("tr", {}, ...["task", "mean", "p99"].map((t) => h("th", {}, t)))),
       h("tbody", {}, ...nb.timings.map((t: any) => h("tr", {}, h("td", {}, t.name), h("td", {}, `${t.meanMs < 0.01 ? (t.meanMs * 1000).toFixed(2) + " µs" : t.meanMs.toFixed(3) + " ms"}`), h("td", {}, `${t.p99Ms < 0.01 ? (t.p99Ms * 1000).toFixed(2) + " µs" : t.p99Ms.toFixed(3) + " ms"}`))))),
+    h("h3", {}, "Cost of checking live data (Node)"),
+    h("p", {}, "One tick of the Validation page's vehicle feed (6 fields, one a 4-way literal union), checked at each level. ",
+      "Full costs about 0.2 µs per record, linear in n: 10 ms for 50k, a tenth of a 10 Hz tick, against roughly 700 ms for MapLibre to load the same points. ",
+      "Schema.is is no cheaper than decodeUnknownSync here; the levels save time by checking fewer records. HashMatch with a matching hash costs a string comparison; a mismatch costs exactly Full. ",
+      "Sampling is linear in the sample (1% of 50k ≈ 0.1 ms), but a sample only catches problems that affect many records."),
+    validationChart(nb.validation),
     h("p", { class: "muted" }, `Node ${nb.env.node} · ${nb.env.cpu} · ${new Date(nb.generatedAt).toLocaleString()}. Compiling happens once per style change, not per frame. Source size (non-comment lines): JSON style ${nb.code.raw.style} + wiring ${nb.code.raw.wiring}; stagemap model/kit/style ${nb.code.staged.style} + wiring ${nb.code.staged.wiring}.`))
 
   return { root, mount: () => { if (new URLSearchParams(location.search).get("bench") === "auto") void go(true) } }

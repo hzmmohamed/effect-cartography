@@ -20,11 +20,13 @@
  *   |           | otherwise every record (= Full)         |                       |
  *   | Trusted   | nothing                                 | none                  |
  *
- * `Schema.is` answers yes/no without building an output or an issue tree, so it
- * is the check whenever the schema's wire form *is* its type (no
- * transformations: plain strings, numbers, literals, structs of those). Then
- * a passing record can be handed to MapLibre as it is. The issue is only built,
- * with `decodeUnknownSync`, for records that fail, to say why.
+ * `Schema.is` is the check whenever the schema's wire form *is* its type (no
+ * transformations: plain strings, numbers, literals, structs of those). It
+ * answers yes/no and a passing record goes to MapLibre as it is, with no new
+ * objects. The issue is only built, with `decodeUnknownSync`, for records that
+ * fail, to say why. Measured honestly, `is` is not faster than `decode` in
+ * Effect 4.2 (both ≈ 0.2 µs per 6-field record); the win from levels comes from
+ * checking fewer records, not from a cheaper check.
  *
  * *If the schema transforms (e.g. `NumberFromString`), every record has to go
  * through `decode` to produce the typed value, so Sampled and HashMatch can't

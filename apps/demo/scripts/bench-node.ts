@@ -5,11 +5,13 @@
  *   pnpm bench
  */
 import { createExpression, diff, latest } from "@maplibre/maplibre-gl-style-spec"
-import { Compile, Evaluate, Expr, Style } from "@stagemap/style"
+import { Compile, Evaluate, Expr, Source, Style, Validation } from "@stagemap/style"
+import * as Schema from "effect/Schema"
 import { readFileSync, writeFileSync } from "node:fs"
 import { cpus } from "node:os"
 import { Bench } from "tinybench"
 import { generate } from "../src/data.ts"
+import { fleet, vehicles, vehiclesV1 } from "../src/examples/live/vehicles.ts"
 import { palettes } from "../src/examples/palettes.ts"
 import { rawStyle } from "../src/examples/raw/style.ts"
 import { accessible, byZoom } from "../src/examples/staged/kit.ts"
@@ -51,7 +53,42 @@ const timings = bench.tasks.map((t) => {
   return { name: t.name, meanMs: r.latency.mean, p99Ms: r.latency.p99, rme: r.latency.rme, samples: r.latency.samples?.length ?? r.latency.samplesCount }
 })
 
-// ── 2. what each interaction asks MapLibre to do ─────────────────────────────
+// ── 2. cost of checking data on its way in (Validation levels) ───────────────
+// One 10 Hz tick of live vehicles: what each level costs on the main thread.
+
+const levelTasks: ReadonlyArray<readonly [string, (env: unknown, stale: unknown) => unknown]> = [
+  ["Full (Schema.is every record)", (env) => Validation.check(vehicles, env, Validation.Full)],
+  ["Sampled 10%", (env) => Validation.check(vehicles, env, Validation.Sampled({ rate: 0.1, seed: 1 }))],
+  ["Sampled 1%", (env) => Validation.check(vehicles, env, Validation.Sampled({ rate: 0.01, seed: 1 }))],
+  ["HashMatch, hash matches", (env) => Validation.check(vehicles, env, Validation.HashMatch)],
+  ["HashMatch, hash differs → Full", (_, stale) => Validation.check(vehicles, stale, Validation.HashMatch)],
+  ["Trusted", (env) => Validation.check(vehicles, env, Validation.Trusted)]
+]
+const decodeAll = Schema.decodeUnknownSync(vehicles.schema)
+const validation: Array<{ n: number; task: string; meanMs: number; p99Ms: number }> = []
+for (const n of [1_000, 10_000, 50_000]) {
+  const rows = fleet(n).tick()
+  const env = Source.envelope(vehicles, rows)
+  const stale = { schema: Source.schemaHash(vehiclesV1), features: rows }
+  const vb = new Bench({ time: 250, warmup: true })
+  for (const [name, fn] of levelTasks) vb.add(name, () => {
+    const r = fn(env, stale) as ReturnType<typeof Validation.check>
+    if (r._tag !== "Ok") throw new Error(`${name} rejected good data`)
+  })
+  vb.add("for scale: decodeUnknownSync every record", () => {
+    for (const f of rows) decodeAll(f.properties)
+  })
+  vb.add("for scale: copy properties (setData's own work)", () => {
+    for (const f of rows) void { ...f.properties }
+  })
+  await vb.run()
+  for (const t of vb.tasks) {
+    const r = t.result as any
+    validation.push({ n, task: t.name, meanMs: r.latency.mean, p99Ms: r.latency.p99 })
+  }
+}
+
+// ── 3. what each interaction asks MapLibre to do ─────────────────────────────
 
 const diffOps = (a: any, b: any) => {
   const cmds = diff(a, b)
@@ -93,7 +130,7 @@ const work = [
   }
 ]
 
-// ── 3. code size ─────────────────────────────────────────────────────────────
+// ── 4. code size ─────────────────────────────────────────────────────────────
 
 const sloc = (rel: string) =>
   readFileSync(new URL(rel, here), "utf8")
@@ -114,10 +151,12 @@ const out = {
   generatedAt: new Date().toISOString(),
   env: { node: process.version, cpu: cpus()[0]?.model ?? "?" },
   timings,
+  validation,
   work,
   code
 }
 writeFileSync(new URL("src/generated/bench-node.json", here), JSON.stringify(out, null, 2))
 console.table(timings.map((t) => ({ name: t.name, "mean ms": t.meanMs.toFixed(4), "p99 ms": t.p99Ms.toFixed(4) })))
 console.table(work.map((w) => ({ interaction: w.interaction, raw: `${w.raw.calls} → ${w.raw.retiledSources} re-tiled`, staged: `${w.staged.calls} → ${w.staged.retiledSources} re-tiled` })))
+console.table(validation.map((v) => ({ n: v.n, task: v.task, "mean ms": v.meanMs.toFixed(3), "p99 ms": v.p99Ms.toFixed(3) })))
 console.log(code)
