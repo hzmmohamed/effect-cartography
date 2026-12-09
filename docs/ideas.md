@@ -107,7 +107,7 @@ in `experiments/` measured it.
 
 | # | idea | status | outcome |
 |---|---|---|---|
-| 1 | Dependency tiers as GPU binding rates: compile a layer to a shader | **spiked** | confirmed: 14–45× on load, filter, theme |
+| 1 | Dependency tiers as GPU binding rates: compile a layer to a shader | **spiked** | confirmed: 10–45× on load, filter, theme |
 | 2 | Label placement decided ahead of time, per zoom | **spiked** | confirmed: main-thread label time −95%; density trade-off |
 | 3 | Theme switch as a compiled property diff, not `setStyle` | **spiked** | confirmed: removes every long task; worker cost unchanged |
 | 4 | Renderer in a worker on an OffscreenCanvas | **spiked** | confirmed for app jank; little to gain from MapLibre's own cost |
@@ -140,7 +140,7 @@ Strings are dictionary-encoded into small integers shared by literals, fields,
 state values and status tags. The demo's stop layer compiles to a 1.9 KB vertex
 shader with three attributes (`load`, `mode`, `route`): 10 constants, 1 zoom
 read, 4 attribute reads, 3 status reads, 2 state reads, 9 theme reads.
-`experiments/gpu-tiers/Glsl.ts` is the compiler (230 lines);
+`experiments/gpu-tiers/Glsl.ts` is the compiler (240 lines);
 `Renderer.ts` draws it in a MapLibre custom layer.
 
 **Evidence (measured, `node gpu-tiers/run.ts`).** Same layer, same
@@ -168,7 +168,7 @@ interactions, time to idle:
   instancing behaves on real hardware.
 
 **Risks.**
-- It is a renderer. Circles took 300 lines; lines need joins, caps and dashes
+- It is a renderer. Circles took about 420 lines (compiler and renderer); lines need joins, caps and dashes
   in the vertex shader; fills need triangulation once at load; text needs
   shaping and SDF glyphs and should stay in MapLibre.
 - Expressions that build strings (`concat`, `upcase`) have no shader form. The
@@ -337,7 +337,7 @@ shape as "this value would force a re-render of every row". Untested.
 
 2. **Worth a real investment: a `gpu` compile target for data layers (idea 1).**
    It is the one result that changes what the library is. Everything below
-   MapLibre gained a frame or 10–15%; this gains 14–45× on load, filter and
+   MapLibre gained a frame or 10–15%; this gains 10–45× on load, filter and
    theme, and it comes directly from the dependency types the project already
    has. Scope it as a hybrid: MapLibre keeps the basemap and text, stagemap
    draws the stateful, data-driven layers. Before committing, repeat
