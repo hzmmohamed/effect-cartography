@@ -148,3 +148,16 @@ p.small { font-size: 13px; }
 .ops li { padding: 3px 6px; border-left: 3px solid var(--series-staged); margin: 2px 0; background: var(--surface); overflow-wrap: anywhere; }
 
 .static-note { margin: 0; padding: 8px 24px; font-size: 13px; color: var(--ink-2); background: var(--code-bg); border-bottom: 1px solid var(--line); }
+
+/* GPU page */
+.gpu-log { font-size: 13px; color: var(--ink-2); padding-left: 20px; }
+.gpu-log .err { color: var(--err); }
+.rate { font-size: 12px; padding: 1px 6px; border-radius: 4px; background: var(--code-bg); white-space: nowrap; }
+.rate-attribute { color: var(--t-n); }
+.rate-state, .rate-status { color: var(--accent); }
+.rate-theme { color: var(--t-k); }
+.rate-zoom { color: var(--t-t); }
+.rate-constant, .rate-upload { color: var(--t-c); }
+body.embed .page { padding: 0; max-width: none; }
+body.embed .map-tall { height: 800px; }
+body.embed .intro { display: none; }

@@ -13,7 +13,7 @@
  */
 import { NULL } from "./Encode.ts"
 import type { Ir, Ty } from "./Ir.ts"
-import type { Lowered } from "./Lower.ts"
+import { type Lowered, properties } from "./Lower.ts"
 
 export const STATUS_WIDTH = 1024
 
@@ -323,6 +323,35 @@ void main() {
 }
 `
   return { vertex, fragment }
+}
+
+/**
+ * A vertex shader that computes every property of `plan` exactly as the
+ * drawing program does (same printer, same inputs) and writes them out for
+ * transform feedback: `o0…` in `outputs` order, a bool as 1.0 / 0.0. The demo's
+ * smoke test runs it on the GPU and compares each value with `Evaluate`.
+ */
+export const probe = (plan: Lowered): Shaders & { readonly outputs: ReadonlyArray<{ readonly name: string; readonly ty: Ty }> } => {
+  const p = printer()
+  const outputs = [
+    ...Object.entries(plan.props).map(([name, ir]) => ({ name, ir, ty: properties[plan.kind][name]!.ty })),
+    { name: "visible", ir: plan.visible, ty: "bool" as Ty }
+  ]
+  outputs.forEach((o, i) => p.assign(`${glslType(o.ty)} p${i}`, o.ir))
+  const vertex = `${header(false)}
+uniform float u_zoom;
+in float a_index;
+${declarations(plan)}
+${outputs.map((o, i) => `out ${o.ty === "color" ? "vec4" : "float"} o${i};`).join("\n")}
+void main() {
+${statusFetch(plan)}
+${p.lines.join("\n")}
+${outputs.map((o, i) => `  o${i} = ${o.ty === "bool" ? `p${i} ? 1.0 : 0.0` : `p${i}`};`).join("\n")}
+  gl_Position = vec4(0.0, 0.0, 0.0, 1.0);
+}
+`
+  const fragment = "#version 300 es\nprecision highp float;\nout vec4 c;\nvoid main() { c = vec4(0.0); }\n"
+  return { vertex, fragment, outputs: outputs.map((o) => ({ name: o.name, ty: o.ty })) }
 }
 
 export const shaders = (plan: Lowered, instanced: boolean): Shaders =>
