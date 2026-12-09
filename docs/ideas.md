@@ -368,6 +368,56 @@ what is shown.
 - **Not shown here:** only the data layer was drawn (no basemap or labels);
   worker time isn't measured by the remote runner; one integrated GPU, one run.
 
+## Update: the `gpu` compile target (idea 1, built)
+
+`Target.gpu()` turns the spike into a feature (`packages/style/src/Gpu.ts` and
+`src/gpu/`; README section "GPU"; the demo's GPU tab). Circle and line layers
+compile to tier-bound shaders drawn as MapLibre custom layers at their place in
+the layer order; everything else stays a MapLibre layer and the report says
+why. The same `Runtime.attach` calls drive both.
+
+**Correctness (measured).** The generated GLSL, run with transform feedback in
+headless Chromium, computes the same value as `Evaluate` for 106,848 property
+values across the three gpu layers (random zooms, route filters, statuses,
+themes): 0 mismatches (`smoke-gpu.ts`). A JS mirror of the shader IR matches
+`Evaluate` on 900 random expressions × 20 environments (unit tests). The picture
+matches MapLibre's: 0.19% of drawn pixels differ by more than 32/255, routes
+included (the spike: 0.4%, circles only).
+
+**Headless timings (measured, `pnpm bench:gpu`, SwiftShader, one run, time to
+idle at z12, `fadeDuration: 0`).** The whole demo style, not one layer: labels
+stay in MapLibre.
+
+| | MapLibre 50k | gpu 50k | MapLibre 200k | gpu 200k |
+|---|---|---|---|---|
+| load | 898 ms | 279 ms | 3,382 ms | 1,129 ms (one 636 ms long task) |
+| route filter | 346 ms | 38 ms | 1,179 ms | 65 ms |
+| theme switch | 351 ms | 44 ms | 1,153 ms | 122 ms |
+| select (median / max) | 22 / 69 ms | 21 / 36 ms | 58 / 185 ms | 63 / 116 ms |
+| pan, frame gap | 16.7 ms | 16.7 ms | 50 ms | 50 ms |
+
+- **Filters and theme switches** are 9–18× faster, as the spike said; what is
+  left is frames (SwiftShader draws 200k circles in about 50 ms a frame).
+- **Load is 3× faster, not 30×,** because the labels layer still needs the stops
+  in MapLibre: setData hands them to MapLibre's worker (only the fields the labels
+  read) and that serialisation is the 636 ms task at 200k. The gpu side itself is
+  147 ms of main thread at 200k: building columns 97 ms, WebGL upload 26 ms.
+  Per-feature attributes run as compiled closures, 5.5× faster than walking the
+  tree with `Evaluate` (3.6 vs 20.6 ms for three attributes × 50k, Node,
+  `scripts/bench-gpu-attributes.ts`).
+- With the label fade on (MapLibre's default), a route filter takes ~316 ms on
+  **both** targets: the labels read the same state key, so MapLibre runs its
+  300 ms fade before `idle`, even below the labels' minzoom. The interactive tab
+  keeps the fade and says so.
+- Not measured here: real GPUs. `pnpm --filter demo serve:gpu-remote` serves
+  `gpu-remote.html` for a run on hardware; it checks that each mode drew pixels
+  before trusting its timings.
+
+**Next.** Keep label data out of MapLibre until the labels' minzoom (or
+precompute placement, idea 2) to get the load gain back; build columns in a
+worker at 200k; fills (triangulation); per-feature stencil for translucent
+lines.
+
 ## Recommendation
 
 1. **Do now, a day:** the property diff for theme and other restyles (idea 3).
