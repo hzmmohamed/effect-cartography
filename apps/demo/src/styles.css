@@ -141,3 +141,8 @@ table.num td { font-variant-numeric: tabular-nums; }
 p.small { font-size: 13px; }
 .bar-row-wide { grid-template-columns: 260px 1fr 72px; }
 @media (max-width: 700px) { .bar-row-wide { grid-template-columns: 140px 1fr 64px; } }
+
+/* Targets page: one column per renderer */
+.targets { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+.ops { list-style: none; margin: 0; padding: 0; font-size: 12px; max-height: 220px; overflow: auto; }
+.ops li { padding: 3px 6px; border-left: 3px solid var(--series-staged); margin: 2px 0; background: var(--surface); overflow-wrap: anywhere; }
