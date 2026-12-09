@@ -1,0 +1,484 @@
+{
+  "n": 50000,
+  "vis": "filter",
+  "fadeMs": 300,
+  "maplibre": "dev build",
+  "renderer": "SwiftShader (software WebGL)",
+  "filter": {
+    "wallMs": 1284,
+    "measured": {
+      "toIdleMs": {
+        "n": 6,
+        "median": 300.1,
+        "p95": 307.3,
+        "max": 307.3,
+        "sum": 1280.8
+      }
+    },
+    "threads": [
+      {
+        "thread": "DedicatedWorker thread",
+        "activeMs": 1029.7,
+        "categories": {
+          "expression evaluate": 609.7,
+          "paint arrays at tile build": 174.6,
+          "tile: bucketing + arrays": 68.9,
+          "worker messages: serialize": 59.7,
+          "tile: decode PBF": 40,
+          "labels: shaping + layout (worker)": 33.8,
+          "garbage collection": 33,
+          "worker messages: deserialize": 6.4,
+          "native, not JS (program)": 2,
+          "other": 0.9,
+          "tiles: cover + source update": 0.7
+        },
+        "uncategorised": [
+          [
+            "(anonymous) maplibre-gl-worker-dev.mjs:9212",
+            0.3
+          ],
+          [
+            "CompoundExpression.register.* maplibre-gl-worker-dev.mjs:9281",
+            0.3
+          ],
+          [
+            "CompoundExpression.register.+ maplibre-gl-worker-dev.mjs:9272",
+            0.2
+          ],
+          [
+            "FeatureWrapper maplibre-gl-worker-dev.mjs:29912",
+            0.2
+          ],
+          [
+            "(anonymous) maplibre-gl-worker-dev.mjs:12066",
+            0
+          ]
+        ]
+      },
+      {
+        "thread": "CrRendererMain",
+        "activeMs": 150,
+        "categories": {
+          "native, not JS (program)": 71.9,
+          "worker messages: deserialize": 15.1,
+          "draw: uniforms + draw calls": 14.1,
+          "other": 13.3,
+          "tiles: cover + source update": 8.8,
+          "buffer + texture upload": 8.7,
+          "camera + transform": 4.3,
+          "worker messages: serialize": 3.1,
+          "style: restyle + diff + recalc": 3.1,
+          "paint re-evaluation (state change)": 2,
+          "labels: opacity + vertex rewrite": 1.4,
+          "app + stagemap": 0.9,
+          "shader compile + link": 0.9,
+          "expression evaluate": 0.8,
+          "tile: bucketing + arrays": 0.8,
+          "labels: cross-tile index": 0.7,
+          "query (hover/click hit test)": 0.2,
+          "garbage collection": 0.2
+        },
+        "uncategorised": [
+          [
+            "(anonymous) maplibre-gl-dev.mjs:14120",
+            5.5
+          ],
+          [
+            "_render maplibre-gl-dev.mjs:62850",
+            3.2
+          ],
+          [
+            "map._render page.ts:55",
+            1
+          ],
+          [
+            "loaded maplibre-gl-dev.mjs:46486",
+            0.6
+          ],
+          [
+            "isMoving maplibre-gl-dev.mjs:61055",
+            0.5
+          ],
+          [
+            "(anonymous) :0",
+            0.3
+          ],
+          [
+            "isZooming maplibre-gl-dev.mjs:54556",
+            0.3
+          ],
+          [
+            "(anonymous) maplibre-gl-dev.mjs:2801",
+            0.3
+          ],
+          [
+            "_dispatch maplibre-gl-dev.mjs:57373",
+            0.2
+          ],
+          [
+            "renderTileClippingMasks maplibre-gl-dev.mjs:51958",
+            0.2
+          ],
+          [
+            "get context maplibre-gl-dev.mjs:57319",
+            0.2
+          ],
+          [
+            "hasTransition maplibre-gl-dev.mjs:15777",
+            0.2
+          ]
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "thread": "DedicatedWorker thread",
+        "pid": 2526494,
+        "tid": 2526619,
+        "busyMs": 1051.003,
+        "longest": [
+          84.2,
+          74.7,
+          74.5,
+          41.7,
+          40.4
+        ],
+        "over50": 3,
+        "count": 368
+      },
+      {
+        "thread": "CrGpuMain",
+        "pid": 2526413,
+        "tid": 2526413,
+        "busyMs": 793.4310000000006,
+        "longest": [
+          25.1,
+          24.4,
+          24.1,
+          22.8,
+          22.4
+        ],
+        "over50": 0,
+        "count": 264
+      },
+      {
+        "thread": "CrRendererMain",
+        "pid": 2526494,
+        "tid": 2526494,
+        "busyMs": 113.34499999999998,
+        "longest": [
+          3.9,
+          2.4,
+          2.3,
+          2.1,
+          2.1
+        ],
+        "over50": 0,
+        "count": 409
+      },
+      {
+        "thread": "VizCompositorThread",
+        "pid": 2526413,
+        "tid": 2526441,
+        "busyMs": 16.595999999999986,
+        "longest": [
+          0.3,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ],
+        "over50": 0,
+        "count": 351
+      },
+      {
+        "thread": "Compositor",
+        "pid": 2526494,
+        "tid": 2526526,
+        "busyMs": 16.01900000000001,
+        "longest": [
+          0.4,
+          0.4,
+          0.3,
+          0.3,
+          0.3
+        ],
+        "over50": 0,
+        "count": 550
+      },
+      {
+        "thread": "Chrome_ChildIOThread",
+        "pid": 2526494,
+        "tid": 2526508,
+        "busyMs": 2.6639999999999975,
+        "longest": [
+          0.1,
+          0.1,
+          0.1,
+          0,
+          0
+        ],
+        "over50": 0,
+        "count": 154
+      },
+      {
+        "thread": "CrBrowserMain",
+        "pid": 2526371,
+        "tid": 2526371,
+        "busyMs": 1.7809999999999988,
+        "longest": [
+          0.2,
+          0.2,
+          0.1,
+          0.1,
+          0.1
+        ],
+        "over50": 0,
+        "count": 76
+      }
+    ]
+  },
+  "theme": {
+    "wallMs": 2630,
+    "measured": {
+      "toIdleMs": {
+        "n": 6,
+        "median": 438.2,
+        "p95": 577.7,
+        "max": 577.7,
+        "sum": 2628.2
+      }
+    },
+    "threads": [
+      {
+        "thread": "DedicatedWorker thread",
+        "activeMs": 1891.9,
+        "categories": {
+          "expression evaluate": 1102.6,
+          "paint arrays at tile build": 353.7,
+          "tile: bucketing + arrays": 126,
+          "worker messages: serialize": 104.4,
+          "garbage collection": 66.2,
+          "tile: decode PBF": 62.8,
+          "labels: shaping + layout (worker)": 62.4,
+          "worker messages: deserialize": 6.3,
+          "native, not JS (program)": 4.5,
+          "other": 1.4,
+          "tiles: cover + source update": 1.4
+        },
+        "uncategorised": [
+          [
+            "CompoundExpression.register.max maplibre-gl-worker-dev.mjs:9379",
+            0.3
+          ],
+          [
+            "gt maplibre-gl-worker-dev.mjs:7696",
+            0.3
+          ],
+          [
+            "(anonymous) maplibre-gl-worker-dev.mjs:12066",
+            0.2
+          ],
+          [
+            "(anonymous) maplibre-gl-worker-dev.mjs:12032",
+            0.2
+          ],
+          [
+            "CompoundExpression.register.min maplibre-gl-worker-dev.mjs:9374",
+            0.2
+          ],
+          [
+            "(anonymous) maplibre-gl-worker-dev.mjs:9212",
+            0.2
+          ],
+          [
+            "CompoundExpression.register.+ maplibre-gl-worker-dev.mjs:9272",
+            0.2
+          ]
+        ]
+      },
+      {
+        "thread": "CrRendererMain",
+        "activeMs": 666.4,
+        "categories": {
+          "style: restyle + diff + recalc": 391.2,
+          "native, not JS (program)": 88.1,
+          "garbage collection": 80,
+          "worker messages: deserialize": 22.9,
+          "draw: uniforms + draw calls": 19.3,
+          "tiles: cover + source update": 14.3,
+          "buffer + texture upload": 13.5,
+          "other": 11.8,
+          "worker messages: serialize": 5.8,
+          "tile: bucketing + arrays": 4.8,
+          "app + stagemap": 4.8,
+          "camera + transform": 4.7,
+          "paint re-evaluation (state change)": 1.7,
+          "shader compile + link": 1.1,
+          "expression evaluate": 0.9,
+          "labels: cross-tile index": 0.6,
+          "labels: collision placement": 0.3,
+          "labels: opacity + vertex rewrite": 0.3,
+          "query (hover/click hit test)": 0.2
+        },
+        "uncategorised": [
+          [
+            "(anonymous) maplibre-gl-dev.mjs:14120",
+            4.3
+          ],
+          [
+            "_render maplibre-gl-dev.mjs:62850",
+            1.8
+          ],
+          [
+            "map._render page.ts:55",
+            0.9
+          ],
+          [
+            "(anonymous) maplibre-gl-dev.mjs:2801",
+            0.6
+          ],
+          [
+            "MapLibreEvent maplibre-gl-dev.mjs:14813",
+            0.5
+          ],
+          [
+            "(anonymous) :0",
+            0.3
+          ],
+          [
+            "(anonymous) maplibre-gl-dev.mjs:57954",
+            0.3
+          ],
+          [
+            "hasTransition maplibre-gl-dev.mjs:15313",
+            0.3
+          ],
+          [
+            "_addEventListener maplibre-gl-dev.mjs:3486",
+            0.2
+          ],
+          [
+            "hasTransition maplibre-gl-dev.mjs:43205",
+            0.2
+          ],
+          [
+            "removeEventListener :0",
+            0.2
+          ],
+          [
+            "Event maplibre-gl-dev.mjs:3515",
+            0.2
+          ]
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "thread": "DedicatedWorker thread",
+        "pid": 2526494,
+        "tid": 2526619,
+        "busyMs": 1919.842999999998,
+        "longest": [
+          115,
+          95.5,
+          91.8,
+          87.4,
+          81.1
+        ],
+        "over50": 8,
+        "count": 386
+      },
+      {
+        "thread": "CrGpuMain",
+        "pid": 2526413,
+        "tid": 2526413,
+        "busyMs": 1468.6179999999997,
+        "longest": [
+          37,
+          33.8,
+          33.3,
+          31,
+          31
+        ],
+        "over50": 0,
+        "count": 368
+      },
+      {
+        "thread": "CrRendererMain",
+        "pid": 2526494,
+        "tid": 2526494,
+        "busyMs": 627.508,
+        "longest": [
+          115.1,
+          81.7,
+          74.6,
+          71.4,
+          68.7
+        ],
+        "over50": 6,
+        "count": 808
+      },
+      {
+        "thread": "VizCompositorThread",
+        "pid": 2526413,
+        "tid": 2526441,
+        "busyMs": 27.960000000000004,
+        "longest": [
+          0.3,
+          0.3,
+          0.3,
+          0.3,
+          0.3
+        ],
+        "over50": 0,
+        "count": 613
+      },
+      {
+        "thread": "Compositor",
+        "pid": 2526494,
+        "tid": 2526526,
+        "busyMs": 26.65600000000006,
+        "longest": [
+          1.6,
+          0.8,
+          0.4,
+          0.4,
+          0.3
+        ],
+        "over50": 0,
+        "count": 887
+      },
+      {
+        "thread": "Chrome_ChildIOThread",
+        "pid": 2526494,
+        "tid": 2526508,
+        "busyMs": 3.5329999999999937,
+        "longest": [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0
+        ],
+        "over50": 0,
+        "count": 205
+      },
+      {
+        "thread": "CrBrowserMain",
+        "pid": 2526371,
+        "tid": 2526371,
+        "busyMs": 1.1450000000000002,
+        "longest": [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ],
+        "over50": 0,
+        "count": 43
+      }
+    ]
+  }
+}

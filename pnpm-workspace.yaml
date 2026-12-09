@@ -1,5 +1,6 @@
 packages:
   - packages/*
   - apps/*
+  - experiments
 minimumReleaseAgeExclude:
   - '@maplibre/maplibre-gl-style-spec@27.2.0'

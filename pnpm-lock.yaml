@@ -206,6 +206,40 @@ importers:
         specifier: 8.4.2
         version: 8.4.2(@types/node@24.19.4)(terser@5.51.4)
 
+  experiments:
+    dependencies:
+      '@stagemap/pick':
+        specifier: workspace:*
+        version: link:../packages/pick
+      '@stagemap/style':
+        specifier: workspace:*
+        version: link:../packages/style
+      '@stagemap/tiles':
+        specifier: workspace:*
+        version: link:../packages/tiles
+      effect:
+        specifier: 4.2.1
+        version: 4.2.1
+      maplibre-gl:
+        specifier: 6.21.0
+        version: 6.21.0(@types/react@19.3.3)(react@19.3.1)
+    devDependencies:
+      '@maplibre/maplibre-gl-style-spec':
+        specifier: 27.2.0
+        version: 27.2.0
+      '@types/node':
+        specifier: ^24.19.4
+        version: 24.19.4
+      playwright-core:
+        specifier: 1.65.2
+        version: 1.65.2
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vite:
+        specifier: 8.4.2
+        version: 8.4.2(@types/node@24.19.4)(terser@5.51.4)
+
   packages/maplibre-native:
     dependencies:
       '@stagemap/style':
