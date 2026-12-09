@@ -53,9 +53,9 @@ export interface Options {
   /** Layer ids to pick from. Default: every circle and line layer with a source. */
   readonly layers?: ReadonlyArray<string>
   /**
-   * Candidates kept per pixel of a pick tile (topmost first). More survive
-   * deeper stacks of state-hidden features, at the cost of bigger palettes.
-   * Default 4.
+   * Visibility classes kept per pixel of a pick tile (the topmost feature of
+   * each, topmost first; see `Raster`). Only pixels where more classes
+   * overlap lose their bottom ones. Default 4.
    */
   readonly depth?: number
 }
