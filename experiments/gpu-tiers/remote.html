@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GPU tiers on real hardware</title>
+<style>
+  :root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif; }
+  body { margin: 16px; }
+  button { font: inherit; padding: 8px 16px; cursor: pointer; }
+  #status { margin: 8px 0; font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin: 12px 0; }
+  th, td { padding: 4px 10px; border-bottom: 1px solid #8884; text-align: right; }
+  th:first-child, td:first-child, td:nth-child(2), td:nth-child(3) { text-align: left; }
+  iframe { width: 1220px; height: 820px; border: 1px solid #8886; display: block; }
+</style>
+<h1>Dependency tiers as GPU binding rates, on this machine's GPU</h1>
+<p>Runs the same layer through MapLibre and through the tier-compiled shader (with and without instancing), at 50k and 200k stops.
+Keep this tab in front and the window visible until it says <b>Done</b> (a few minutes): background tabs are throttled.</p>
+<p><button id="go">Run</button> <span id="gpu"></span></p>
+<div id="status">Not started.</div>
+<table id="out"><thead><tr><th>stops</th><th>mode</th><th>scenario</th><th>median ms</th><th>max ms</th><th>n</th><th>long tasks</th><th>longest task ms</th></tr></thead><tbody></tbody></table>
+<iframe id="frame"></iframe>
+<script type="module" src="./remote.ts"></script>
