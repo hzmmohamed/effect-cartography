@@ -6,7 +6,8 @@ where each piece runs (compile time, GPU, tile worker, host) and emits ordinary
 MapLibre style JSON.
 
 ```
-packages/style   @stagemap/style: the library (Expr, Source, Layer, Style, Theme, Compile, Evaluate, Runtime, Split, Derivation)
+packages/style   @stagemap/style: the library (Expr, Source, Layer, Style, Theme, Compile, Evaluate, Runtime, Split, Derivation,
+                 Tape, Budget, ZoomError)
 packages/tiles   @stagemap/tiles: TileService (main thread / Web Worker / HTTP), tiler, clusters, MapLibre bridge,
                  backends (PMTiles, TileJSON/XYZ, FlatGeobuf) with cache, retry, fallback, de-duplication
 packages/maplibre-native  @stagemap/maplibre-native: Runtime.MapLike over maplibre-react-native 11 (types only, not run)
@@ -23,10 +24,11 @@ direnv allow          # or: nix develop
 pnpm install
 pnpm dev              # demo at http://localhost:5173
 pnpm check            # tsc for library, type-level tests and demo
-pnpm test             # vitest (compiler, algebra, parity with MapLibre's evaluator)
+pnpm test             # vitest (compiler, algebra, parity with MapLibre's evaluator, tapes, budgets, demo golden logs)
 pnpm bench            # Node benchmarks → apps/demo/src/generated/bench-node.json
 pnpm bench:browser    # headless Chromium (SwiftShader) → bench-browser.json
-pnpm smoke            # drives the Compare, Split, Targets, Backends and Pick pages in headless Chromium
+pnpm smoke            # drives the Compare, Split, Targets, Backends, Pick and Tapes pages in headless Chromium
+pnpm --filter demo test -u   # accept changed golden logs (apps/demo/test/golden/), after reading the diff
 pnpm bench:tiles      # tile maker per tier (Node) → apps/demo/src/generated/bench-tiles.json
 pnpm bench:split      # Split page placements × tiers (headless Chromium, ≤ 5 min) → bench-split.json
 pnpm bench:backends   # Backends page: each backend cold vs warm cache (headless Chromium) → bench-backends.json
@@ -186,6 +188,58 @@ for every feature on every target after the same updates. The native adapter
 (`@stagemap/maplibre-native`) typechecks against maplibre-react-native 11.5.1
 and has never run on a device; its README has the command mapping, the gaps
 and a design note for an effect-ui Fabric backend.
+
+## Tapes and budgets
+
+Two ideas from the PocketJS exploration (`docs/pocketjs.md`), made part of the
+library. The Tapes tab shows both.
+
+**`Tape`: a session that replays to the same map calls.** Time is a frame
+counter. `Tape.record(live, …)` gives a session with `Live`'s mutators; each
+one queues an event (`setState`, `setStatus`, data by reference and content
+hash, `restyle` by reference and compiled-style hash, camera, pointer), and
+`tick()` applies the queue at the next frame start, in order. Replay runs the
+same `apply`, so it is the recording.
+
+- The wire form is one tuple per event: the demo's four-second session is
+  about 1 KB (`Tape.encode`, a Schema codec that rejects unsorted or
+  out-of-range frames).
+- `Tape.golden(tape, library)` replays on a fresh `Recorder` and logs the map
+  calls per frame. `apps/demo/test/golden/demo-session.{web,native,legacy}.txt`
+  are those logs for the demo session: which MapLibre calls it makes on each
+  renderer, as a snapshot.
+- Tests: the live log equals the replay byte for byte, also with delays,
+  allocation churn and forced GC between frames; a fork diverges at the frame
+  it was cut (`Tape.fork`, `Tape.firstDivergence`); `Tape.seek` brings a live
+  map back to any frame, which is how the scrubber works.
+- A replay elsewhere needs a `Tape.library` with the same names. Styles resolve
+  per target, so a tape recorded on the web replays on native; a style or data
+  that changed since recording is refused (its hash differs).
+
+**`Budget`: what a device allows, in the cost report.**
+`Compile.compile(style, { budget, hints })` adds `report.budget`: per layer and
+in total, nodes, draw calls, memory, bytes per tile, ops per interaction, ms
+per state change and zoom error, each limit labelled pass or over with the
+reason. `hints` gives data sizes (feature counts per source, a sample feature,
+extents).
+
+- Presets: `Budget.ax333.{standard,hard,extreme}` are PocketJS's AX333 gates
+  for a real PSP (ops per idle frame / per active frame / live nodes, 8 MB);
+  `Budget.handheld` adds a 25% zoom error limit; `Budget.web` is the RAIL
+  100 ms response and tippecanoe's 500 KB tile ceiling.
+- Every estimate is a formula in `Budget.formulas`, with the measurements it
+  was fitted on or checked against: `apps/demo/test/budget.test.ts` re-checks
+  them against `src/generated/bench-tiles.json` and PocketJS toy 1 (all within
+  3%, or exact). Draw calls are not checked: nothing here measures them.
+- `ZoomError.compute(style, { levels, step, mode })`: on a renderer that draws
+  discrete levels and scales between them, the demo's sizes are up to 75–78%
+  off just before the next level (62% at z12.95, the toy's sample);
+  half-levels bring that to about a third.
+
+What the demo style gets: at 50,000 stops a route filter is about 325 ms of
+worker time, over the web budget (it fits at 2,000); on the handheld budget
+600 stops are 2,186 nodes against 145, and a level change is 12,930
+operations.
 
 ## Backends: any tiling system behind the TileService
 
