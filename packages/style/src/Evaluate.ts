@@ -19,7 +19,8 @@ export interface Env {
 
 const num = (x: unknown) => x as number
 
-const ops: Record<string, (...xs: Array<unknown>) => unknown> = {
+/** The operators, shared with the gpu target's per-feature closures so both agree. */
+export const ops: Readonly<Record<string, (...xs: Array<unknown>) => unknown>> = {
   "+": (a, b) => num(a) + num(b),
   "-": (a, b) => num(a) - num(b),
   "*": (a, b) => num(a) * num(b),

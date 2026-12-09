@@ -114,13 +114,18 @@ export interface Options {
 
 class NotBakeable extends Error {}
 
-/** Reads feature data, and nothing that changes after the tile is made. */
-const featureOnly = (n: Node) => {
+/**
+ * Reads feature data, and nothing that changes after the tile is made. The
+ * gpu target cuts at the same boundary: these subtrees become vertex
+ * attributes, evaluated once per feature on the CPU.
+ */
+export const featureOnly = (n: Node) => {
   const d = deps(n)
   return d.size > 0 && [...d].every((x) => x.startsWith("feature:"))
 }
 
-const themed = (n: Node) => {
+/** Contains a theme token or colour maths: its value depends on the `Theme`. */
+export const themed = (n: Node) => {
   let found = false
   walk(n, (m) => {
     if (m._tag === "Token" || m._tag === "ColorOp") found = true
@@ -129,7 +134,7 @@ const themed = (n: Node) => {
 }
 
 /** A stable, readable name for a static theme expression: `accent`, `darken(accent,0.35)`. */
-const describe = (n: Node): string => {
+export const describe = (n: Node): string => {
   switch (n._tag) {
     case "Token":
       return n.token

@@ -1,6 +1,7 @@
 export * as Compile from "./Compile.ts"
 export * as Derivation from "./Derivation.ts"
 export * as Evaluate from "./Evaluate.ts"
+export * as Gpu from "./Gpu.ts"
 export * as Expr from "./Expr.ts"
 export * as Layer from "./Layer.ts"
 export * as Recorder from "./Recorder.ts"
