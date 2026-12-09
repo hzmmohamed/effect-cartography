@@ -14,7 +14,7 @@
   "rows": [
     {
       "stops": 600,
-      "cookMs": 182.6,
+      "cookMs": 172.4,
       "slots": 36,
       "levels": [
         {
@@ -91,7 +91,7 @@
           "uploadTexture": 6,
           "setImage": 6
         },
-        "renderMs": 2.9,
+        "renderMs": 2.8,
         "wasmMemoryMB": 2.3,
         "light": {
           "pixels": 130560,
@@ -115,12 +115,18 @@
           "ms": 0.3,
           "pixelsTheExactCookDraws": 5660,
           "pixelsThatDiffer": 633
+        },
+        "pan": {
+          "frames": 600,
+          "maxCalls": 24,
+          "maxResidentTiles": 9,
+          "framesOverThreeCalls": 9
         }
       }
     },
     {
       "stops": 10000,
-      "cookMs": 420,
+      "cookMs": 387.2,
       "slots": 37,
       "levels": [
         {
@@ -187,7 +193,7 @@
     },
     {
       "stops": 50000,
-      "cookMs": 1430.3,
+      "cookMs": 1350.9,
       "slots": 37,
       "levels": [
         {

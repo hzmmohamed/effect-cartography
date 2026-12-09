@@ -240,8 +240,23 @@ for (const n of counts) {
     const paperRgb = Color.parse(cooked.slots[0]!.colours[0]!).slice(0, 3).join(",")
     log(JSON.stringify(row.core), `paper ${paperRgb}`)
 
-    // Between levels: level 12 tiles shown at zoom 12.6.
+    // A pan across the level at 2 px a frame: what one frame costs when it crosses a tile edge.
     view.setPalette(light)
+    core.takeCalls()
+    const pan = { frames: 0, maxCalls: 0, maxResidentTiles: 0, framesOverThreeCalls: 0 }
+    const degreesPerPixel = 360 / (TILE * 2 ** 12)
+    for (let f = 0; f < 600; f++) {
+      view.setCamera(center[0] - 0.1 + f * 2 * degreesPerPixel, center[1] + 0.05 - f * degreesPerPixel, 12)
+      core.ui.tick()
+      const calls = Object.values(core.takeCalls()).reduce((a, b) => a + b, 0)
+      pan.frames++
+      pan.maxCalls = Math.max(pan.maxCalls, calls)
+      pan.maxResidentTiles = Math.max(pan.maxResidentTiles, view.resident)
+      if (calls > 3) pan.framesOverThreeCalls++
+    }
+    ;(row.core as Record<string, unknown>).pan = pan
+
+    // Between levels: level 12 tiles shown at zoom 12.6.
     view.setCamera(center[0], center[1], 12.6)
     core.ui.tick()
     writePng(`${here}shot-z12.6-light.png`, core.ui.render(), W, H)
