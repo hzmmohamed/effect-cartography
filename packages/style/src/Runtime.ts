@@ -9,7 +9,7 @@
  * value re-emitted as literals. `Recorder.make` logs these calls, for tests
  * and for the Targets page.
  */
-import type { StyleSpecification } from "@maplibre/maplibre-gl-style-spec"
+import { diff, type StyleSpecification } from "@maplibre/maplibre-gl-style-spec"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 import { type Binding, type Compiled, comboKey, emitBinding, type OverlayGroup } from "./Compile.ts"
@@ -78,13 +78,51 @@ export interface Live {
   setData<Src extends AnySource>(source: Src, features: ReadonlyArray<Feature<PropertiesOf<Src>>>): void
   /**
    * Swap in a recompiled style (new theme, new layers) with a minimal diff.
-   * Keeps the data already loaded into this style's GeoJSON sources: MapLibre
-   * diffs against its live state, so an empty `data` in the new spec would
-   * otherwise wipe them.
+   * Usually that is a handful of `setPaintProperty` / `setFilter` calls worked
+   * out from the two compiled specs, so the loaded data is never touched. When
+   * the change needs more (a new source, a new root `state` block), it falls
+   * back to `setStyle` with a diff, carrying the loaded GeoJSON over: MapLibre
+   * diffs against its live state, so an empty `data` would otherwise wipe it.
    */
   restyle(next: Compiled): void
   /** Whether a feature under the pointer is actually visible (paint-only hiding keeps it hit-testable). */
   isVisible(layerId: string, properties: Readonly<Record<string, unknown>>): boolean
+}
+
+/**
+ * Style-diff commands a map can take one by one. Everything here leaves the
+ * sources alone, so applying them never makes MapLibre clone or compare the
+ * loaded GeoJSON, which is what `setStyle(…, {diff: true})` does: 61–71 ms of
+ * main thread per theme switch at 50k stops, 251 ms at 200k (docs/ideas.md).
+ */
+const directCommands = new Set([
+  "setPaintProperty",
+  "setLayoutProperty",
+  "setFilter",
+  "setLayerZoomRange",
+  "addLayer",
+  "removeLayer",
+  "setGlyphs",
+  "setSprite",
+  "setTransition"
+])
+
+/**
+ * The commands that turn `prev` into `next`, if this map can apply every one
+ * of them directly; otherwise `undefined`, and the caller falls back to
+ * `setStyle`. Both specs come from the compiler and hold no data, so the diff
+ * is between two small objects.
+ */
+export const propertyDiff = (
+  map: MapLike,
+  prev: StyleSpecification,
+  next: StyleSpecification
+): ReadonlyArray<{ readonly command: string; readonly args: ReadonlyArray<unknown> }> | undefined => {
+  const commands = diff(prev, next)
+  const m = map as unknown as Record<string, unknown>
+  return commands.every((c) => directCommands.has(c.command) && typeof m[c.command] === "function")
+    ? commands
+    : undefined
 }
 
 export const attach = (map: MapLike, initial: Compiled): Live => {
@@ -173,16 +211,26 @@ export const attach = (map: MapLike, initial: Compiled): Live => {
       }
     },
     restyle(next) {
+      const prev = compiled
       compiled = next
-      const ours = new Set(next.sources.keys())
-      map.setStyle(next.spec, {
-        diff: true,
-        transformStyle: (previous, spec) => {
-          if (!previous) return spec
-          const kept = Object.entries(previous.sources).filter(([id]) => ours.has(id) && id in spec.sources)
-          return { ...spec, sources: { ...spec.sources, ...Object.fromEntries(kept) } }
-        }
-      })
+      // Preferred: send only the changed properties, computed from the two compiled specs.
+      const commands = propertyDiff(map, prev.spec, next.spec)
+      if (commands) {
+        const m = map as unknown as Record<string, (...args: ReadonlyArray<unknown>) => unknown>
+        for (const c of commands) m[c.command]!(...c.args)
+      } else {
+        // A change the map can't take property by property (a new source, a new
+        // root `state` block, …): let MapLibre diff, keeping the loaded data.
+        const ours = new Set(next.sources.keys())
+        map.setStyle(next.spec, {
+          diff: true,
+          transformStyle: (previous, spec) => {
+            if (!previous) return spec
+            const kept = Object.entries(previous.sources).filter(([id]) => ours.has(id) && id in spec.sources)
+            return { ...spec, sources: { ...spec.sources, ...Object.fromEntries(kept) } }
+          }
+        })
+      }
       // A lowered spec carries the state it was compiled with: bring it up to date.
       if (!next.target.supports["global-state"]) {
         for (const [key, bindings] of next.lowered.state) {

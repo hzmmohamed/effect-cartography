@@ -118,7 +118,7 @@ export const pickPage = () => {
     m = undefined
     log.replaceChildren(`Indexing ${state.dataset.toLocaleString()} stops…`)
     const t0 = performance.now()
-    const next = await createPickMap(mapEl, { ...camera, fadeDuration: 0 }, { impl: state.impl, dataset: state.dataset }).catch((e: unknown) => {
+    const next = await createPickMap(mapEl, { ...camera }, { impl: state.impl, dataset: state.dataset }).catch((e: unknown) => {
       log.replaceChildren(h("strong", {}, "Failed: "), String(e))
       return undefined
     })

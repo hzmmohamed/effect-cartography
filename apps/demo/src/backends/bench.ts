@@ -61,6 +61,7 @@ export const run = async (config: Config): Promise<Array<Row>> => {
     el.style.cssText = "width:800px;height:500px"
     config.stage.replaceChildren(el)
     use({ primary: "live", cache: false, outage: () => false })
+    // fadeDuration 0: idle isn't held by the 300 ms label fade, but labels are re-placed every frame (docs/ideas.md)
     const m = createBackendMap(el, { center: [center[0], center[1]], zoom: 13, fadeDuration: 0 }, { primary: "live", dataset: 10_000, theme: "light" })
     await within(new Promise<void>((r) => m.map.once("load", () => m.map.once("idle", () => r()))), STEP_MS, "warm-up").catch(() => undefined)
     m.dispose()
@@ -80,6 +81,7 @@ export const run = async (config: Config): Promise<Array<Row>> => {
         let m: ReturnType<typeof createBackendMap> | undefined
         try {
           const t0 = performance.now()
+          // fadeDuration 0: idle isn't held by the 300 ms label fade, but labels are re-placed every frame (docs/ideas.md)
           m = createBackendMap(el, { center: [center[0], center[1]], zoom, fadeDuration: 0 }, { primary, dataset: stops, theme: "light" })
           const map: Map = m.map
           // `load` and the first `idle` can fire in the same frame: listen for idle from inside load

@@ -181,7 +181,7 @@ export const validationPage = () => {
 
   const mount = () => {
     const compiled = Compile.compileSync(vehicleStyle, palettes.light, { transition: { duration: 0, delay: 0 } })
-    const map = new maplibregl.Map({ container: mapEl, style: compiled.spec, center: [center[0], center[1]], zoom: 11, fadeDuration: 0 })
+    const map = new maplibregl.Map({ container: mapEl, style: compiled.spec, center: [center[0], center[1]], zoom: 11 })
     ;(window as any).__validationMap = map
     new ResizeObserver(() => map.resize()).observe(mapEl)
     live = Runtime.attach(map, compiled)

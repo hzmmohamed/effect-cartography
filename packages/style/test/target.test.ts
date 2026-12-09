@@ -219,7 +219,8 @@ describe("Runtime on each target", () => {
     native.rec.take()
     native.live.restyle(Compile.compileSync(style, light, { target: targets.native }))
     const ops = native.rec.take()
-    expect(ops[0]!.op).toBe("setStyle")
+    // same style: no property differs, so nothing but the 5 state re-applies
+    expect(ops.some((o) => o.op === "setStyle")).toBe(false)
     expect(ops.filter((o) => o.op === "setPaintProperty")).toHaveLength(5)
   })
 })

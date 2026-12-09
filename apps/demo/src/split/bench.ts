@@ -104,6 +104,7 @@ export const run = async (config: Config): Promise<Array<Row>> => {
         const warmMs = await within(warm(placement, n, tier), 30_000, "building the index")
         step = "load"
         const t0 = performance.now()
+        // fadeDuration 0: idle isn't held by the 300 ms label fade, but labels are re-placed every frame (docs/ideas.md)
         const map = (m = createSplitMap(el, { center: [center[0], center[1]], zoom, fadeDuration: 0 }, {
           placement,
           tier,

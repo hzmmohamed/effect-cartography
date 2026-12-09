@@ -116,13 +116,13 @@ export const splitPage = () => {
     if (mine !== generation) return // a later change superseded this one
     m?.dispose()
     const t0 = performance.now()
-    m = createSplitMap(mapEl, { ...camera, fadeDuration: 0 }, { placement: state.placement, tier: state.tier, dataset: state.dataset, theme: state.theme })
+    m = createSplitMap(mapEl, { ...camera }, { placement: state.placement, tier: state.tier, dataset: state.dataset, theme: state.theme })
     ;(window as any).__split = m // for scripts/smoke-split.ts
     action = { name: `Load${Number.isNaN(warmMs) ? "" : ` (index ${ms(warmMs)} ms, before)`}`, t0 }
     m.map.on("idle", () => {
       readouts()
       if (action) {
-        log.replaceChildren(h("strong", {}, `${ms(performance.now() - action.t0)} ms`), ` to idle · ${action.name}`)
+        log.replaceChildren(h("strong", {}, `${ms(performance.now() - action.t0)} ms`), ` to idle · ${action.name} ${(m?.map.getZoom() ?? 0) >= 14 ? "(includes the 300 ms label fade)" : ""}`)
         action = undefined
       }
     })
@@ -232,7 +232,7 @@ export const splitPage = () => {
     nodeTable(),
     h("h3", {}, "Measured: time to idle (headless Chromium)"),
     saved
-      ? h("div", {}, h("p", { class: "muted" }, `Recorded ${new Date(saved.generatedAt).toLocaleString()} with pnpm bench:split (software WebGL: compare rows, not absolute numbers; times are quantised to ~16.7 ms frames). Initial load is measured after the tile index is built.`), browserTable(saved.rows))
+      ? h("div", {}, h("p", { class: "muted" }, `Recorded ${new Date(saved.generatedAt).toLocaleString()} with pnpm bench:split (software WebGL: compare rows, not absolute numbers; times are quantised to ~16.7 ms frames). Initial load is measured after the tile index is built. Benchmarks set fadeDuration: 0 so MapLibre reaches idle without its 300 ms label fade; that also makes it re-place every label on every frame, so rows at z14 and above include label work a production map (default fade) doesn't repeat per frame.`), browserTable(saved.rows))
       : h("p", { class: "muted" }, "No recording yet: run pnpm bench:split."),
     h("div", { class: "reading" }, ...reading()),
     h("h3", {}, "Run it here"),

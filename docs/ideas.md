@@ -244,6 +244,15 @@ The worker still rebuilds every tile (1.7 s for six switches). It fixes
 responsiveness, not latency. **This is worth doing now:** a day's work in
 `Runtime.restyle`, and it applies to `setWide` and `setVisibility` too.
 
+**Update (implemented).** `Runtime.restyle` now diffs the two compiled specs
+(`Runtime.propertyDiff`) and sends the changed properties one by one; it falls
+back to `setStyle` only when a change can't be applied directly (a new source,
+a new root `state` block). Re-measured with `gpu-tiers/run.ts --modes maplibre`,
+which goes through `Runtime.restyle`: the longest main-thread task during six
+theme switches is 4.5 ms at 50k and 6 ms at 200k (was 61–71 ms and 251 ms),
+the same as the hand-written `maplibre-diff` mode. Time to idle is unchanged
+(333 ms at 50k): the worker still rebuilds the tiles.
+
 ### 4. Renderer in a worker on an OffscreenCanvas
 
 **Mechanism.** The shader renderer needs only a WebGL2 context and a matrix, so

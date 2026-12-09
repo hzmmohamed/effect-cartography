@@ -103,13 +103,13 @@ export const backendsPage = () => {
     use({ primary: state.primary, cache: state.cache, outage: () => state.outage })
     since = performance.now()
     action = { name: why, t0: since }
-    m = createBackendMap(mapEl, { ...camera, fadeDuration: 0 }, { primary: state.primary, dataset: state.dataset, theme: state.theme })
+    m = createBackendMap(mapEl, { ...camera }, { primary: state.primary, dataset: state.dataset, theme: state.theme })
     ;(window as any).__backends = m // for scripts/smoke-backends.ts
     m.map.on("idle", () => {
       if (mine !== generation) return
       readouts()
       if (action) {
-        log.replaceChildren(h("strong", {}, `${ms(performance.now() - action.t0)} ms`), ` to idle · ${action.name}`)
+        log.replaceChildren(h("strong", {}, `${ms(performance.now() - action.t0)} ms`), ` to idle · ${action.name} ${(m?.map.getZoom() ?? 0) >= 14 ? "(includes the 300 ms label fade)" : ""}`)
         action = undefined
       }
     })
@@ -231,7 +231,7 @@ export const backendsPage = () => {
       h("li", {}, h("strong", {}, "One pipeline for all: "), h("code", {}, "primary.pipe(withOutage, withRetry, withFallback(live), withDedup, withCache, observe)"), ". Retry backs off exponentially on retryable failures only; fallback reports why each backend was skipped; dedup shares in-flight tiles and only cancels the shared fetch when every waiter has gone.")),
     h("h3", {}, "Measured: cold and warm cache (headless Chromium)"),
     saved
-      ? h("div", {}, h("p", { class: "muted" }, `Recorded ${new Date(saved.generatedAt).toLocaleString()} with pnpm bench:backends (software WebGL; times are quantised to ~16.7 ms frames; loopback network, so bytes matter more than milliseconds here).`), benchTable(saved.rows))
+      ? h("div", {}, h("p", { class: "muted" }, `Recorded ${new Date(saved.generatedAt).toLocaleString()} with pnpm bench:backends (software WebGL; times are quantised to ~16.7 ms frames; loopback network, so bytes matter more than milliseconds here). Benchmarks set fadeDuration: 0 so MapLibre reaches idle without its 300 ms label fade; that also makes it re-place every label on every frame, so rows at z14 and above include label work a production map (default fade) doesn't repeat per frame.`), benchTable(saved.rows))
       : h("p", { class: "muted" }, "No recording yet: run pnpm bench:backends."),
     h("div", { class: "reading" }, ...reading()),
     h("h3", {}, "Run it here"),

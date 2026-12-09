@@ -67,6 +67,7 @@ export const run = async (config: Config): Promise<Array<Row>> => {
       const el = document.createElement("div")
       el.style.cssText = "width:800px;height:500px"
       config.stage.replaceChildren(el)
+      // fadeDuration 0: idle isn't held by the 300 ms label fade, but labels are re-placed every frame (docs/ideas.md)
       const c: Controller = makers[approach](el, { center: [center[0], center[1]], zoom: 12, fadeDuration: 0 })
       await new Promise((r) => c.map.once("load", r))
       await idle(c.map).catch(() => {})

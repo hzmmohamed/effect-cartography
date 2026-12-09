@@ -110,7 +110,7 @@ export const benchPage = () => {
         h("td", {}, `${w.raw.calls}`, h("br"), h("small", {}, `${w.raw.retiledSources} source(s) re-tiled${w.raw.total !== undefined ? ` · ${w.raw.total} diff commands` : ""}`)),
         h("td", {}, `${w.staged.calls}`, h("br"), h("small", {}, `${w.staged.retiledSources} source(s) re-tiled${w.staged.total !== undefined ? ` · ${w.staged.total} diff commands` : ""}${w.staged.note ? ` · ${w.staged.note}` : ""}`)))))),
     h("h3", {}, "Time to idle (headless Chromium, recorded)"),
-    saved ? browserResults(saved.rows, `Recorded ${new Date(saved.generatedAt).toLocaleString()} with pnpm bench:browser (software WebGL, so absolute numbers are pessimistic; compare the pairs).`)
+    saved ? browserResults(saved.rows, `Recorded ${new Date(saved.generatedAt).toLocaleString()} with pnpm bench:browser (software WebGL, so absolute numbers are pessimistic; compare the pairs). Recorded at z12, below the labels' minzoom, with fadeDuration: 0 so idle isn't held by the 300 ms label fade.`)
       : h("p", { class: "muted" }, "No recording yet: run pnpm bench:browser."),
     h("h3", {}, "Run it here"),
     h("p", {}, btn, " ", status),

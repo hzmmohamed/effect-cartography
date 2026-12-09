@@ -137,6 +137,7 @@ export const run = async (config: Config): Promise<Array<Row>> => {
       let m: PickMap | undefined
       let step = "load"
       try {
+        // fadeDuration 0: idle isn't held by the 300 ms label fade, but labels are re-placed every frame (docs/ideas.md)
         m = await within(createPickMap(el, { center: [center[0], center[1]], zoom, fadeDuration: 0 }, { impl, dataset: n }), 60_000, "tile index")
         const map = m.map
         await within(new Promise<void>((r) => map.once("load", () => map.once("idle", () => r()))), 60_000, "initial load")
