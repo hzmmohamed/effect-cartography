@@ -69,6 +69,14 @@ Layer.circle("stop-dots", stops, (stop) => ({
   hit-testing; and a compiler report giving the cost of each state key, compiler
   rewrites, and the fields each source actually needs.
 
+- **Validation levels for data coming in**: `Runtime.load(live, source, unknown)`
+  checks at the level an Effect `Validation` service provides (`Full` by
+  default, `Sampled`, `HashMatch`, `Trusted`) and fails with a typed `DataError`.
+  `setDataUnchecked` is the path for rows your own code built, where the type is
+  the proof. `Source.envelope` stamps a payload with `Source.schemaHash`, so a
+  client can skip checking a producer built against the same Schema; a
+  mismatch falls back to checking everything. See the Validation tab.
+
 ## What the benchmarks found
 
 These are headless Chromium runs with software WebGL, measuring time to `idle`.
@@ -84,6 +92,10 @@ Treat the pairs as comparable; the absolute numbers are pessimistic.
   about 3× slower than hand-written `setFilter`, and `filter` is about 2× faster.
   The style source doesn't change; `Compile.compile(style, { visibleWhen })`
   picks the form.
+- **Checking data costs about 0.2 µs per record** (Node, 6 fields): 10 ms for
+  50k vehicles, a tenth of a 10 Hz tick. `Schema.is` is no cheaper than
+  `decodeUnknownSync`, so the levels save time by checking fewer records: 1% of
+  50k is 0.1 ms, and a matching schema hash costs about 1 µs.
 - **Compile cost**: about 0.05 ms for the demo style and about 1 ms for 120
   layers. It runs once per style change, never per frame.
 - Two MapLibre footguns surfaced while building this, and the library now

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T13:29:53.642Z",
+  "generatedAt": "2026-12-09T13:46:14.217Z",
   "env": {
     "node": "v24.22.3",
     "cpu": "12th Gen Intel(R) Core(TM) i7-12700H"
@@ -7,38 +7,184 @@
   "timings": [
     {
       "name": "raw: build style JSON (function call)",
-      "meanMs": 0.0002991148832816272,
-      "p99Ms": 0.0005219999998189451,
-      "rme": 0.22593372434776285,
-      "samples": 1337279
+      "meanMs": 0.0003042894243530652,
+      "p99Ms": 0.0008839999998144776,
+      "rme": 1.517841197856064,
+      "samples": 1318690
     },
     {
       "name": "stagemap: compile transit style (6 layers)",
-      "meanMs": 0.05977388732815084,
-      "p99Ms": 0.0879796800000351,
-      "rme": 3.5494463666700513,
-      "samples": 6692
+      "meanMs": 0.0523122790636833,
+      "p99Ms": 0.08565065999981925,
+      "rme": 0.6281276124853208,
+      "samples": 7647
     },
     {
       "name": "stagemap: compile 120-layer style",
-      "meanMs": 1.252359156249985,
-      "p99Ms": 3.026837840000335,
-      "rme": 4.436974219739906,
-      "samples": 320
+      "meanMs": 1.055522255936671,
+      "p99Ms": 1.2849469400000448,
+      "rme": 0.565398503307488,
+      "samples": 379
     },
     {
       "name": "stagemap: Evaluate radius × 10k stops (JS)",
-      "meanMs": 3.295426213114734,
-      "p99Ms": 4.05843961000007,
-      "rme": 1.2963151895447853,
-      "samples": 122
+      "meanMs": 3.1061963178294567,
+      "p99Ms": 3.3615386399999623,
+      "rme": 0.46984396576760445,
+      "samples": 129
     },
     {
       "name": "MapLibre: evaluate radius × 10k stops",
-      "meanMs": 3.514132929824527,
-      "p99Ms": 3.7719965600002117,
-      "rme": 0.5476063708863057,
-      "samples": 114
+      "meanMs": 3.3966263220338964,
+      "p99Ms": 4.427472399999883,
+      "rme": 1.1913108318219927,
+      "samples": 118
+    }
+  ],
+  "validation": [
+    {
+      "n": 1000,
+      "task": "Full (Schema.is every record)",
+      "meanMs": 0.2042139428571431,
+      "p99Ms": 0.2415804800006663
+    },
+    {
+      "n": 1000,
+      "task": "Sampled 10%",
+      "meanMs": 0.022277920067725922,
+      "p99Ms": 0.04334718999972205
+    },
+    {
+      "n": 1000,
+      "task": "Sampled 1%",
+      "meanMs": 0.0027590982341912738,
+      "p99Ms": 0.0031830000006357294
+    },
+    {
+      "n": 1000,
+      "task": "HashMatch, hash matches",
+      "meanMs": 0.0011379800126528187,
+      "p99Ms": 0.001944999999977881
+    },
+    {
+      "n": 1000,
+      "task": "HashMatch, hash differs → Full",
+      "meanMs": 0.2039878050570889,
+      "p99Ms": 0.2432017499995709
+    },
+    {
+      "n": 1000,
+      "task": "Trusted",
+      "meanMs": 0.0010874451254252603,
+      "p99Ms": 0.001389000000017404
+    },
+    {
+      "n": 1000,
+      "task": "for scale: decodeUnknownSync every record",
+      "meanMs": 0.1983743306899232,
+      "p99Ms": 0.23329840000005792
+    },
+    {
+      "n": 1000,
+      "task": "for scale: copy properties (setData's own work)",
+      "meanMs": 0.008827679319230565,
+      "p99Ms": 0.01829400000060559
+    },
+    {
+      "n": 10000,
+      "task": "Full (Schema.is every record)",
+      "meanMs": 2.090818016666663,
+      "p99Ms": 2.2246584499992603
+    },
+    {
+      "n": 10000,
+      "task": "Sampled 10%",
+      "meanMs": 0.23527454186260607,
+      "p99Ms": 0.2686990199996216
+    },
+    {
+      "n": 10000,
+      "task": "Sampled 1%",
+      "meanMs": 0.02258009808525736,
+      "p99Ms": 0.04390975999966027
+    },
+    {
+      "n": 10000,
+      "task": "HashMatch, hash matches",
+      "meanMs": 0.0011022243458323083,
+      "p99Ms": 0.0015089999997144332
+    },
+    {
+      "n": 10000,
+      "task": "HashMatch, hash differs → Full",
+      "meanMs": 2.0895129750000105,
+      "p99Ms": 2.294436289999558
+    },
+    {
+      "n": 10000,
+      "task": "Trusted",
+      "meanMs": 0.001088388066072094,
+      "p99Ms": 0.0014250300003368454
+    },
+    {
+      "n": 10000,
+      "task": "for scale: decodeUnknownSync every record",
+      "meanMs": 2.028778500000001,
+      "p99Ms": 2.2411912299996946
+    },
+    {
+      "n": 10000,
+      "task": "for scale: copy properties (setData's own work)",
+      "meanMs": 0.13415943240342695,
+      "p99Ms": 0.17440121999961727
+    },
+    {
+      "n": 50000,
+      "task": "Full (Schema.is every record)",
+      "meanMs": 10.12866882812503,
+      "p99Ms": 10.531837089999826
+    },
+    {
+      "n": 50000,
+      "task": "Sampled 10%",
+      "meanMs": 1.1710479719626272,
+      "p99Ms": 1.3489372600000389
+    },
+    {
+      "n": 50000,
+      "task": "Sampled 1%",
+      "meanMs": 0.11492804044118209,
+      "p99Ms": 0.1418672500003595
+    },
+    {
+      "n": 50000,
+      "task": "HashMatch, hash matches",
+      "meanMs": 0.0011060215717829645,
+      "p99Ms": 0.0015079999993758975
+    },
+    {
+      "n": 50000,
+      "task": "HashMatch, hash differs → Full",
+      "meanMs": 10.199021390625171,
+      "p99Ms": 11.116464690000502
+    },
+    {
+      "n": 50000,
+      "task": "Trusted",
+      "meanMs": 0.0010937778059734859,
+      "p99Ms": 0.0014620000001741573
+    },
+    {
+      "n": 50000,
+      "task": "for scale: decodeUnknownSync every record",
+      "meanMs": 9.882712531250267,
+      "p99Ms": 10.466682420000216
+    },
+    {
+      "n": 50000,
+      "task": "for scale: copy properties (setData's own work)",
+      "meanMs": 0.4393945325131893,
+      "p99Ms": 0.6087394800003683
     }
   ],
   "work": [

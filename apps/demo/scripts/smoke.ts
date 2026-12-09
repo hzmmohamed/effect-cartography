@@ -1,6 +1,8 @@
 /**
  * Drive the Compare page in headless Chromium: filter a route, switch theme,
- * change the visibleWhen strategy, click stops. Fails on page errors.
+ * change the visibleWhen strategy, click stops. Then the Validation page: inject
+ * a bad record at several levels and check how each reports it. Fails on page
+ * errors.
  *
  *   pnpm smoke
  */
@@ -50,6 +52,37 @@ try {
     if (!picked.includes(pt.name)) errors.push(`${kind}: click did not pick ${pt.name}`)
   }
   await page.screenshot({ path: new URL("../dist-shots/smoke.png", import.meta.url).pathname })
+
+  // ── Validation page ──
+  await page.evaluate(() => (location.hash = "#validation"))
+  await page.waitForFunction(() => /ms/.test(document.querySelector(".stat strong")?.textContent ?? ""), null, { timeout: 15_000 })
+  const level = (v: string) => page.selectOption('select[aria-label="validation level"]', v)
+  const inject = async (cls: "val-caught" | "val-slipped", label: string) => {
+    const before = await page.locator(`.val-events li.${cls}`).count()
+    await page.getByRole("button", { name: "Inject a bad record" }).click()
+    try {
+      await page.waitForFunction(([c, n]) => document.querySelectorAll(`.val-events li.${c}`).length > Number(n), [cls, before], { timeout: 3000 })
+      console.log("valid. :", label, "→", (await page.locator(".val-events li").first().textContent())?.slice(0, 140))
+    } catch {
+      errors.push(`validation: ${label} did not log ${cls}; last: ${await page.locator(".val-events li").first().textContent()}`)
+    }
+  }
+  await inject("val-caught", "Full")
+  await level("trusted")
+  await inject("val-slipped", "Trusted")
+  await level("hash")
+  await inject("val-slipped", "HashMatch, same build")
+  await page.selectOption('select[aria-label="producer"]', "stale")
+  await page.waitForTimeout(400)
+  const verdict = (await page.locator(".val-verdict").textContent()) ?? ""
+  console.log("valid. : stale producer →", verdict)
+  if (!verdict.includes("fell back to Full")) errors.push(`validation: stale producer did not fall back (${verdict})`)
+  await inject("val-caught", "HashMatch, older build")
+  await page.selectOption('select[aria-label="vehicles"]', "10000")
+  await level("sampled-1")
+  await page.waitForTimeout(600)
+  console.log("valid. : 10k, Sampled 1% →", await page.locator(".stats").textContent())
+  await page.screenshot({ path: new URL("../dist-shots/smoke-validation.png", import.meta.url).pathname })
 } finally {
   await browser.close()
   await server.close()
