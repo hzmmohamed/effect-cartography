@@ -7,7 +7,8 @@ MapLibre style JSON.
 
 ```
 packages/style   @stagemap/style: the library (Expr, Source, Layer, Style, Theme, Compile, Evaluate, Runtime, Split, Derivation)
-packages/tiles   @stagemap/tiles: TileService (main thread / Web Worker / HTTP), tiler, clusters, MapLibre bridge
+packages/tiles   @stagemap/tiles: TileService (main thread / Web Worker / HTTP), tiler, clusters, MapLibre bridge,
+                 backends (PMTiles, TileJSON/XYZ, FlatGeobuf) with cache, retry, fallback, de-duplication
 apps/demo        Vite site: side-by-side comparison, composition, type safety, benchmarks
 ```
 
@@ -24,6 +25,9 @@ pnpm bench:browser    # headless Chromium (SwiftShader) → bench-browser.json
 pnpm smoke            # drives the Compare and Split pages in headless Chromium
 pnpm bench:tiles      # tile maker per tier (Node) → apps/demo/src/generated/bench-tiles.json
 pnpm bench:split      # Split page placements × tiers (headless Chromium, ≤ 5 min) → bench-split.json
+pnpm bench:backends   # Backends page: each backend cold vs warm cache (headless Chromium) → bench-backends.json
+pnpm --filter demo gen:backends   # bake public/backends/ (also run by Vite on start when stale)
+pnpm --filter demo gen:tilejson   # TileJSON → typed Sources: src/backends/generated/remote-sources.ts
 pnpm --filter demo gen:type-errors   # re-captures the tsc messages shown on "Type safety"
 ```
 
@@ -159,6 +163,64 @@ radius = interpolate(zoom, 10→1.5, 16→6) × (0.5 + clamp(riders / capacity, 
   one-off index build, up to 80 ms at 50k). Theme switches take about 33 ms instead
   of 83–100 ms.
 
+## Backends: any tiling system behind the TileService
+
+`@stagemap/tiles` backends put other storages behind the same `TileService`.
+Each one states its **storage**, its **encoding** (MVT, PNG, …) and the **tiers it
+can make**, in its type:
+
+| backend | storage | tiers | how |
+|---|---|---|---|
+| `Backend.tiler`, `Backend.tileServer` | in memory / HTTP | all | the existing `Tiler`, here or behind `/tiles` |
+| `PMTiles.make` | one static file | the tier it was baked with | HTTP range requests (browser, worker, Node) |
+| `Xyz.make` | someone else's server | `raw` | TileJSON, then `{z}/{x}/{y}` |
+| `FlatGeobuf.make` | one static file of features | all | range-read the spatial index for the tile's bbox, then cut with `Tiler` |
+
+```ts
+const tiles = pmtiles.pipe(withRetry(), withFallback(live), withDedup, withCache)
+Backend.getTile(xyz, { ...at, tier: "prestyled" })   // type error: a remote server only has raw tiles
+```
+
+- **Capabilities are types.** `TileBackend<Tiers, Encoding, R>`: tiers are
+  contravariant (a backend that makes every tier stands in for a raw-only one,
+  never the reverse); `withFallback` unions them; a PNG archive can't fall back to
+  MVT or be provided as the vector `TileService`. Through the untyped service an
+  unsupported tier fails with a typed `TierUnsupported`. Tests are in
+  `packages/tiles/type-tests/backends.ts`.
+- **Pre-styled tiles with no tile server.** `pnpm --filter demo gen:backends` (and
+  Vite on start, when stale) bakes the demo style's Split plan into PMTiles archives
+  under `apps/demo/public/backends/` (z0–14; 230 KB for 10k stops, 830 KB for 50k),
+  stamped with the plan's hash. The theme isn't in the plan, so a theme switch
+  refetches nothing; change the feature-only part of the style and the archive is
+  refused, and the fallback serves until it's baked again.
+- **Typed remote sources.** TileJSON `vector_layers` field types become an Effect
+  Schema and a `Source` at run time (`Xyz.sources`), and a `.ts` file for `tsc`
+  (`Xyz.codegen`, `gen:tilejson`). Fields described in prose become `Schema.Unknown`.
+- **Combinators for any backend** (`Compose`): `withCache` (a `TileCache` service:
+  memory in Node, the Cache API in browsers; the key is the backend's content
+  version plus dataset, tileset, tier and z/x/y, so theme and app state can't reach
+  it), `withRetry` (exponential backoff on retryable failures only), `withFallback`
+  (says why each backend was skipped), `withDedup` (shares in-flight tiles; cancels
+  only when every waiter has gone), plus `withOutage` and `observe`.
+- **Writers.** `PMTiles.write` (spec v3, leaf directories when needed, gzip) and
+  `FlatGeobuf.write` (Hilbert-sorted packed R-tree: the `flatgeobuf` package's own
+  serializer writes no index, which bbox reads need).
+
+**What the numbers say** (Backends page, headless Chromium, loopback, one run per row):
+
+- **PMTiles matches the live server** within a frame or two (cold 117–148 ms vs
+  98–184 ms). At 50k z14 it sends 201 KB vs 485 KB, but only because its tiles are
+  gzipped and the live server's aren't. Fixed cost: four extra requests per load
+  (16 KB header reads and metadata).
+- **A warm cache removes the network, not the drawing**: 0 bytes and 102–163 ms to
+  idle for every backend with ready-to-draw tiles, at most two frames better than cold
+  on loopback.
+- **FlatGeobuf is the expensive one cold**: 0.9 MB at 10k z14, 2.8 MB at 50k z14,
+  11 MB and about 1 s at 50k z12 (clustered tiles read a 25% margin; a point is
+  ~200 bytes; tiles don't share reads). The index reads are cheap.
+- **Raw XYZ tiles are big and the cache doesn't make them fast**: 2.6 MB at 50k z12,
+  and 328 ms warm, because raw tiles are derived on the main thread after the cache.
+
 ## Limits of the POC
 
 - `Compile` emits GeoJSON sources; tiles come from `@stagemap/tiles` via a custom
@@ -170,4 +232,8 @@ radius = interpolate(zoom, 10→1.5, 16→6) × (0.5 + clamp(riders / capacity, 
   nearest stop. Zoom curves can only combine when their stops match.
 - A paint-only `visibleWhen` hides features but keeps them in the tiles: labels
   still take collision space, and hit-testing goes through `Runtime.isVisible`.
+- Backends: the PMTiles writer doesn't de-duplicate identical tiles; FlatGeobuf
+  range requests already sent aren't aborted on interruption (the reader shares
+  one HTTP client per file), and its merge-gap setting is process-wide; the
+  `public/backends/` files are generated, not committed (13 MB).
 - No effect-ui integration yet. `Runtime` is the seam where a `Mount` would sit.

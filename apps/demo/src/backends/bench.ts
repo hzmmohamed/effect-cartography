@@ -55,6 +55,16 @@ const prewarm = async (stops: number) => {
 
 export const run = async (config: Config): Promise<Array<Row>> => {
   const rows: Array<Row> = []
+  // one untimed load first: the first map of a page pays for shader compilation and JIT warm-up
+  {
+    const el = document.createElement("div")
+    el.style.cssText = "width:800px;height:500px"
+    config.stage.replaceChildren(el)
+    use({ primary: "live", cache: false, outage: () => false })
+    const m = createBackendMap(el, { center: [center[0], center[1]], zoom: 13, fadeDuration: 0 }, { primary: "live", dataset: 10_000, theme: "light" })
+    await within(new Promise<void>((r) => m.map.once("load", () => m.map.once("idle", () => r()))), STEP_MS, "warm-up").catch(() => undefined)
+    m.dispose()
+  }
   for (const { stops, zoom } of config.cases) {
     await prewarm(stops)
     for (const primary of config.primaries) {

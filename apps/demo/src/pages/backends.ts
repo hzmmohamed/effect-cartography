@@ -13,7 +13,7 @@ import remoteStyleSrc from "../backends/remote-style.ts?raw"
 import { center } from "../data.ts"
 import type { ThemeName } from "../examples/palettes.ts"
 import "../split/split.css"
-import { code, files, h, ms } from "../ui/dom.ts"
+import { files, h, ms } from "../ui/dom.ts"
 import { sloc } from "../ui/highlight.ts"
 
 const saved = Object.values(import.meta.glob("../generated/bench-backends.json", { eager: true, import: "default" }))[0] as
@@ -252,5 +252,11 @@ export const backendsPage = () => {
 /** The reading of bench-backends.json; kept next to the table, and updated when the numbers are re-recorded. */
 const reading = () => [
   h("h3", {}, "Reading the numbers"),
-  code("// filled in from the recorded run: see README → Backends")
+  h("ul", {},
+    h("li", {}, h("strong", {}, "Pre-styled PMTiles need no tile server and lose nothing to one. "), "Cold loads take 117–148 ms against 98–184 ms from the live server, within a frame or two at every size and zoom. At 50k stops and z14 the archive sends 201 KB against the live server's 485 KB, but only because the archive's tiles are gzipped and the live server sends them uncompressed: that is a deployment choice, not a property of the format. The fixed cost is four extra requests per load (each archive's first 16 KB with the root directory, and its metadata): 33 of the 40 KB at z12."),
+    h("li", {}, h("strong", {}, "A warm cache removes the network, not the drawing. "), "Every warm load came entirely from the Cache API (0 bytes, 0 requests) and reached idle in 102–163 ms whatever the backend, because MapLibre's parsing and drawing dominate. On loopback that is at most two frames faster than cold for the prebuilt and live backends; on a real network the saving would be the round trips."),
+    h("li", {}, h("strong", {}, "FlatGeobuf works for every tier, and is the expensive one. "), "Cold: 0.9 MB and 175 ms at 10k z14, 2.8 MB and 320 ms at 50k z14, and 11 MB and about 1 s at 50k z12. A FlatGeobuf point is about 200 bytes against a few in a quantised tile, each tile reads its own features (neighbours don't share reads), and clustered tiles read a 25% margin so clusters near the edge see their points. The index itself is cheap: reads are within 15% of the bytes of the features the bbox names. With the cache warm it is as fast as the others."),
+    h("li", {}, h("strong", {}, "Raw tiles from a remote server are big, and the cache doesn't make them fast. "), "With no clusters, the XYZ tiles at 50k z12 are 2.6 MB against 12 KB pre-styled and clustered. Warm loads still take 328 ms there, because a raw tile's derivations run on the main thread after the cache (163 ms median per tile). Caching raw tiles saves bandwidth only; a cache after the bridge's derivation would save the time."),
+    h("li", {}, h("strong", {}, "Not measured here: "), "retry and fallback timing. The smoke test checks the behaviour (three attempts with 40 and 80 ms backoff, then the live server for every tile); each failed tile costs that backoff before falling back."),
+    h("li", {}, h("strong", {}, "Caveats: "), "one run per row, software WebGL with times quantised to ~16.7 ms frames, a loopback dev server with no latency, one machine. Treat differences under two frames as noise; the bytes are exact."))
 ]

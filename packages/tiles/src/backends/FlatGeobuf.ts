@@ -17,6 +17,7 @@
  */
 import * as Effect from "effect/Effect"
 import { Builder } from "flatbuffers"
+import Config from "flatgeobuf/lib/mjs/config.js"
 import { magicbytes, SIZE_PREFIX_LEN } from "flatgeobuf/lib/mjs/constants.js"
 import { Column } from "flatgeobuf/lib/mjs/flat-geobuf/column.js"
 import { Header } from "flatgeobuf/lib/mjs/flat-geobuf/header.js"
@@ -41,9 +42,20 @@ export interface Options {
   readonly maxZoom?: number
   /** Content version for cache keys: the data file's version and the plans' (`Backend.planVersion`). */
   readonly version: string
-  /** Extra margin read around the tile, as a fraction of its width. Default 0.25 (covers cluster radii and symbol overlap). */
+  /**
+   * Extra margin read around the tile, as a fraction of its width. Default:
+   * 0.25 where the tile is clustered (a cluster gathers points from up to its
+   * radius away), else 1/32, which covers geojson-vt's own 64/4096 tile buffer.
+   */
   readonly buffer?: number
   readonly fetch?: typeof fetch
+  /**
+   * Merge feature reads separated by less than this many bytes into one request.
+   * The library's default is 256 KB (few requests, many bytes read through); a
+   * small gap reads only what the index names. Process-wide: the reader keeps it
+   * in a global, so the last backend made sets it.
+   */
+  readonly mergeGap?: number
 }
 
 /** Byte ranges over `fetch`. */
@@ -67,6 +79,7 @@ export const tileBounds = (z: number, x: number, y: number, buffer = 0) => {
 export const make = (options: Options): TileBackend<Tier> => {
   const name = options.name ?? "flatgeobuf"
   const fetchImpl = options.fetch ?? ((...a) => fetch(...a))
+  if (options.mergeGap !== undefined) Config.global.setExtraRequestThreshold(options.mergeGap)
   const readers = new Map<string, Promise<HttpReader>>()
   const open = (url: string) => {
     let r = readers.get(url)
@@ -90,7 +103,9 @@ export const make = (options: Options): TileBackend<Tier> => {
           try: async () => {
             const reader = await open(options.url(request))
             const out: Array<Tiler.Feature> = []
-            for await (const f of reader.selectBbox(tileBounds(request.z, request.x, request.y, options.buffer ?? 0.25))) {
+            const clustered = request.tier !== "raw" && (options.clusters ?? []).some((c) => c.of === request.source && request.z <= c.maxZoom)
+            const buffer = options.buffer ?? (clustered ? 0.25 : 1 / 32)
+            for await (const f of reader.selectBbox(tileBounds(request.z, request.x, request.y, buffer))) {
               const g = fromFeature(f.id, f.feature, reader.header)
               out.push({ geometry: g.geometry as Tiler.Feature["geometry"], properties: g.properties ?? {} })
             }

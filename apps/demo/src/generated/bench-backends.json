@@ -1,0 +1,486 @@
+{
+  "generatedAt": "2026-12-09T14:33:34.967Z",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "rows": [
+    {
+      "primary": "pmtiles",
+      "stops": 10000,
+      "zoom": 12,
+      "phase": "cold",
+      "loadMs": 143.29999999701977,
+      "bytes": 41433,
+      "requests": 16,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "PMTiles": 12
+      },
+      "tileMedianMs": 17.5
+    },
+    {
+      "primary": "pmtiles",
+      "stops": 10000,
+      "zoom": 12,
+      "phase": "warm",
+      "loadMs": 113.3999999910593,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "PMTiles": 12
+      },
+      "tileMedianMs": 3.1000000089406967
+    },
+    {
+      "primary": "flatgeobuf",
+      "stops": 10000,
+      "zoom": 12,
+      "phase": "cold",
+      "loadMs": 361,
+      "bytes": 2877352,
+      "requests": 62,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "FlatGeobuf": 12
+      },
+      "tileMedianMs": 123.5
+    },
+    {
+      "primary": "flatgeobuf",
+      "stops": 10000,
+      "zoom": 12,
+      "phase": "warm",
+      "loadMs": 110.29999999701977,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "FlatGeobuf": 12
+      },
+      "tileMedianMs": 1.3999999910593033
+    },
+    {
+      "primary": "xyz",
+      "stops": 10000,
+      "zoom": 12,
+      "phase": "cold",
+      "loadMs": 202.79999999701977,
+      "bytes": 535627,
+      "requests": 14,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "XYZ (TileJSON)": 12
+      },
+      "tileMedianMs": 75.20000000298023
+    },
+    {
+      "primary": "xyz",
+      "stops": 10000,
+      "zoom": 12,
+      "phase": "warm",
+      "loadMs": 159.40000000596046,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "XYZ (TileJSON)": 12
+      },
+      "tileMedianMs": 29.799999997019768
+    },
+    {
+      "primary": "live",
+      "stops": 10000,
+      "zoom": 12,
+      "phase": "cold",
+      "loadMs": 104.5,
+      "bytes": 11772,
+      "requests": 12,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "live tile server": 12
+      },
+      "tileMedianMs": 10.299999997019768
+    },
+    {
+      "primary": "live",
+      "stops": 10000,
+      "zoom": 12,
+      "phase": "warm",
+      "loadMs": 101.70000000298023,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "live tile server": 12
+      },
+      "tileMedianMs": 1.2000000029802322
+    },
+    {
+      "primary": "pmtiles",
+      "stops": 10000,
+      "zoom": 14,
+      "phase": "cold",
+      "loadMs": 128.6000000089407,
+      "bytes": 73466,
+      "requests": 16,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "PMTiles": 12
+      },
+      "tileMedianMs": 12.800000011920929
+    },
+    {
+      "primary": "pmtiles",
+      "stops": 10000,
+      "zoom": 14,
+      "phase": "warm",
+      "loadMs": 110.5,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "PMTiles": 12
+      },
+      "tileMedianMs": 1.5
+    },
+    {
+      "primary": "flatgeobuf",
+      "stops": 10000,
+      "zoom": 14,
+      "phase": "cold",
+      "loadMs": 175.40000000596046,
+      "bytes": 903496,
+      "requests": 47,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "FlatGeobuf": 12
+      },
+      "tileMedianMs": 53.5
+    },
+    {
+      "primary": "flatgeobuf",
+      "stops": 10000,
+      "zoom": 14,
+      "phase": "warm",
+      "loadMs": 115.79999999701977,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "FlatGeobuf": 12
+      },
+      "tileMedianMs": 1.4000000059604645
+    },
+    {
+      "primary": "xyz",
+      "stops": 10000,
+      "zoom": 14,
+      "phase": "cold",
+      "loadMs": 120.59999999403954,
+      "bytes": 138371,
+      "requests": 14,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "XYZ (TileJSON)": 12
+      },
+      "tileMedianMs": 18.200000002980232
+    },
+    {
+      "primary": "xyz",
+      "stops": 10000,
+      "zoom": 14,
+      "phase": "warm",
+      "loadMs": 127.79999999701977,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "XYZ (TileJSON)": 12
+      },
+      "tileMedianMs": 15
+    },
+    {
+      "primary": "live",
+      "stops": 10000,
+      "zoom": 14,
+      "phase": "cold",
+      "loadMs": 122.40000000596046,
+      "bytes": 101836,
+      "requests": 12,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "live tile server": 12
+      },
+      "tileMedianMs": 18.099999994039536
+    },
+    {
+      "primary": "live",
+      "stops": 10000,
+      "zoom": 14,
+      "phase": "warm",
+      "loadMs": 116.09999999403954,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "live tile server": 12
+      },
+      "tileMedianMs": 1.4000000059604645
+    },
+    {
+      "primary": "pmtiles",
+      "stops": 50000,
+      "zoom": 12,
+      "phase": "cold",
+      "loadMs": 116.5,
+      "bytes": 41510,
+      "requests": 16,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "PMTiles": 12
+      },
+      "tileMedianMs": 13.899999991059303
+    },
+    {
+      "primary": "pmtiles",
+      "stops": 50000,
+      "zoom": 12,
+      "phase": "warm",
+      "loadMs": 102.90000000596046,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "PMTiles": 12
+      },
+      "tileMedianMs": 1.4000000059604645
+    },
+    {
+      "primary": "flatgeobuf",
+      "stops": 50000,
+      "zoom": 12,
+      "phase": "cold",
+      "loadMs": 1058,
+      "bytes": 11230544,
+      "requests": 119,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "FlatGeobuf": 12
+      },
+      "tileMedianMs": 223.79999999701977
+    },
+    {
+      "primary": "flatgeobuf",
+      "stops": 50000,
+      "zoom": 12,
+      "phase": "warm",
+      "loadMs": 113.79999999701977,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "FlatGeobuf": 12
+      },
+      "tileMedianMs": 1.4000000059604645
+    },
+    {
+      "primary": "xyz",
+      "stops": 50000,
+      "zoom": 12,
+      "phase": "cold",
+      "loadMs": 443.70000000298023,
+      "bytes": 2655598,
+      "requests": 14,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "XYZ (TileJSON)": 12
+      },
+      "tileMedianMs": 259.40000000596046
+    },
+    {
+      "primary": "xyz",
+      "stops": 50000,
+      "zoom": 12,
+      "phase": "warm",
+      "loadMs": 328.40000000596046,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "XYZ (TileJSON)": 12
+      },
+      "tileMedianMs": 163.30000001192093
+    },
+    {
+      "primary": "live",
+      "stops": 50000,
+      "zoom": 12,
+      "phase": "cold",
+      "loadMs": 97.6000000089407,
+      "bytes": 11960,
+      "requests": 12,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "live tile server": 12
+      },
+      "tileMedianMs": 11
+    },
+    {
+      "primary": "live",
+      "stops": 50000,
+      "zoom": 12,
+      "phase": "warm",
+      "loadMs": 102.5,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "live tile server": 12
+      },
+      "tileMedianMs": 1.5
+    },
+    {
+      "primary": "pmtiles",
+      "stops": 50000,
+      "zoom": 14,
+      "phase": "cold",
+      "loadMs": 148,
+      "bytes": 205991,
+      "requests": 16,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "PMTiles": 12
+      },
+      "tileMedianMs": 16
+    },
+    {
+      "primary": "pmtiles",
+      "stops": 50000,
+      "zoom": 14,
+      "phase": "warm",
+      "loadMs": 154,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "PMTiles": 12
+      },
+      "tileMedianMs": 3.2000000029802322
+    },
+    {
+      "primary": "flatgeobuf",
+      "stops": 50000,
+      "zoom": 14,
+      "phase": "cold",
+      "loadMs": 320.29999999701977,
+      "bytes": 2828736,
+      "requests": 75,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "FlatGeobuf": 12
+      },
+      "tileMedianMs": 102.09999999403954
+    },
+    {
+      "primary": "flatgeobuf",
+      "stops": 50000,
+      "zoom": 14,
+      "phase": "warm",
+      "loadMs": 163.29999999701977,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "FlatGeobuf": 12
+      },
+      "tileMedianMs": 3.7999999970197678
+    },
+    {
+      "primary": "xyz",
+      "stops": 50000,
+      "zoom": 14,
+      "phase": "cold",
+      "loadMs": 178.1000000089407,
+      "bytes": 721802,
+      "requests": 14,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "XYZ (TileJSON)": 12
+      },
+      "tileMedianMs": 65.20000000298023
+    },
+    {
+      "primary": "xyz",
+      "stops": 50000,
+      "zoom": 14,
+      "phase": "warm",
+      "loadMs": 175.8999999910593,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "XYZ (TileJSON)": 12
+      },
+      "tileMedianMs": 26.30000001192093
+    },
+    {
+      "primary": "live",
+      "stops": 50000,
+      "zoom": 14,
+      "phase": "cold",
+      "loadMs": 184.20000000298023,
+      "bytes": 496912,
+      "requests": 12,
+      "tiles": 12,
+      "hits": 0,
+      "servedBy": {
+        "live tile server": 12
+      },
+      "tileMedianMs": 58.80000001192093
+    },
+    {
+      "primary": "live",
+      "stops": 50000,
+      "zoom": 14,
+      "phase": "warm",
+      "loadMs": 145.59999999403954,
+      "bytes": 0,
+      "requests": 0,
+      "tiles": 12,
+      "hits": 12,
+      "servedBy": {
+        "live tile server": 12
+      },
+      "tileMedianMs": 3.2999999970197678
+    }
+  ]
+}

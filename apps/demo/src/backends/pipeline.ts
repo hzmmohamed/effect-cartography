@@ -12,7 +12,7 @@ export const primaries = {
   /** A static file baked at build time for this style version: prestyled only. */
   pmtiles: () => PMTiles.make({ name: "PMTiles", tier: "prestyled", version, url: pmtilesUrl }),
   /** A static file of raw features, tiled in the page: every tier. */
-  flatgeobuf: () => FlatGeobuf.make({ name: "FlatGeobuf", url: fgbUrl, plans, clusters: [clusters.spec], version }),
+  flatgeobuf: () => FlatGeobuf.make({ name: "FlatGeobuf", url: fgbUrl, plans, clusters: [clusters.spec], version, mergeGap: 16_384 }),
   /** Someone else's tile server: the tiles it has, so raw only. */
   xyz: () => Xyz.make({ name: "XYZ (TileJSON)", tilejson: tilejsonUrl }),
   live
