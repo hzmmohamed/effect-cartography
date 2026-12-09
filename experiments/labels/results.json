@@ -1,0 +1,206 @@
+{
+  "renderer": "SwiftShader (software WebGL)",
+  "maplibre": "dev build",
+  "census-collide": [
+    {
+      "zoom": 14,
+      "labels": 248,
+      "overlapping": 32
+    },
+    {
+      "zoom": 14.5,
+      "labels": 258,
+      "overlapping": 42
+    },
+    {
+      "zoom": 14.99,
+      "labels": 260,
+      "overlapping": 40
+    },
+    {
+      "zoom": 15.5,
+      "labels": 264,
+      "overlapping": 36
+    },
+    {
+      "zoom": 16.5,
+      "labels": 278,
+      "overlapping": 23
+    }
+  ],
+  "precompute": {
+    "ms": 75.9,
+    "stopsByFirstLabelZoom": {
+      "14": 1798,
+      "15": 3159,
+      "16": 8409,
+      "17": 14877,
+      "18": 21757
+    }
+  },
+  "census-precomputed": [
+    {
+      "zoom": 14,
+      "labels": 226,
+      "overlapping": 0
+    },
+    {
+      "zoom": 14.5,
+      "labels": 129,
+      "overlapping": 0
+    },
+    {
+      "zoom": 14.99,
+      "labels": 73,
+      "overlapping": 0
+    },
+    {
+      "zoom": 15.5,
+      "labels": 130,
+      "overlapping": 0
+    },
+    {
+      "zoom": 16.5,
+      "labels": 152,
+      "overlapping": 0
+    }
+  ],
+  "rows": [
+    {
+      "stops": 50000,
+      "fadeMs": 300,
+      "mode": "collide",
+      "scenario": "pan",
+      "renderJsMedianMs": 0.9,
+      "renderJsP95Ms": 8,
+      "renderJsMaxMs": 17.4,
+      "renderJsSumMs": 282.3,
+      "mainLabelMs": 170,
+      "mainSampledMs": 439,
+      "mainBusyMs": 408,
+      "mainLongestMs": 19.2,
+      "mainOver50": 0,
+      "workerBusyMs": 137,
+      "gpuProcessBusyMs": 4393
+    },
+    {
+      "stops": 50000,
+      "fadeMs": 300,
+      "mode": "collide",
+      "scenario": "zoom",
+      "renderJsMedianMs": 0.8,
+      "renderJsP95Ms": 12,
+      "renderJsMaxMs": 17.4,
+      "renderJsSumMs": 303.3,
+      "mainLabelMs": 229,
+      "mainSampledMs": 571,
+      "mainBusyMs": 528,
+      "mainLongestMs": 34.7,
+      "mainOver50": 0,
+      "workerBusyMs": 280,
+      "gpuProcessBusyMs": 4139
+    },
+    {
+      "stops": 50000,
+      "fadeMs": 300,
+      "mode": "precomputed",
+      "scenario": "pan",
+      "renderJsMedianMs": 0.6,
+      "renderJsP95Ms": 1.1,
+      "renderJsMaxMs": 1.8,
+      "renderJsSumMs": 74.5,
+      "mainLabelMs": 8,
+      "mainSampledMs": 182,
+      "mainBusyMs": 150,
+      "mainLongestMs": 2.8,
+      "mainOver50": 0,
+      "workerBusyMs": 39,
+      "gpuProcessBusyMs": 1431
+    },
+    {
+      "stops": 50000,
+      "fadeMs": 300,
+      "mode": "precomputed",
+      "scenario": "zoom",
+      "renderJsMedianMs": 0.6,
+      "renderJsP95Ms": 1.3,
+      "renderJsMaxMs": 3,
+      "renderJsSumMs": 79.7,
+      "mainLabelMs": 13,
+      "mainSampledMs": 216,
+      "mainBusyMs": 177,
+      "mainLongestMs": 4.9,
+      "mainOver50": 0,
+      "workerBusyMs": 93,
+      "gpuProcessBusyMs": 1682
+    },
+    {
+      "stops": 50000,
+      "fadeMs": 0,
+      "mode": "collide",
+      "scenario": "pan",
+      "renderJsMedianMs": 15,
+      "renderJsP95Ms": 21.2,
+      "renderJsMaxMs": 29,
+      "renderJsSumMs": 1864.1,
+      "mainLabelMs": 1571,
+      "mainSampledMs": 2147,
+      "mainBusyMs": 2119,
+      "mainLongestMs": 29.8,
+      "mainOver50": 0,
+      "workerBusyMs": 134,
+      "gpuProcessBusyMs": 4466
+    },
+    {
+      "stops": 50000,
+      "fadeMs": 0,
+      "mode": "collide",
+      "scenario": "zoom",
+      "renderJsMedianMs": 9.4,
+      "renderJsP95Ms": 22.4,
+      "renderJsMaxMs": 24.3,
+      "renderJsSumMs": 1422.4,
+      "mainLabelMs": 1222,
+      "mainSampledMs": 1738,
+      "mainBusyMs": 1686,
+      "mainLongestMs": 27.5,
+      "mainOver50": 0,
+      "workerBusyMs": 261,
+      "gpuProcessBusyMs": 3519
+    },
+    {
+      "stops": 50000,
+      "fadeMs": 0,
+      "mode": "precomputed",
+      "scenario": "pan",
+      "renderJsMedianMs": 0.8,
+      "renderJsP95Ms": 1.4,
+      "renderJsMaxMs": 1.9,
+      "renderJsSumMs": 103.1,
+      "mainLabelMs": 36,
+      "mainSampledMs": 215,
+      "mainBusyMs": 187,
+      "mainLongestMs": 2.8,
+      "mainOver50": 0,
+      "workerBusyMs": 45,
+      "gpuProcessBusyMs": 1385
+    },
+    {
+      "stops": 50000,
+      "fadeMs": 0,
+      "mode": "precomputed",
+      "scenario": "zoom",
+      "renderJsMedianMs": 0.8,
+      "renderJsP95Ms": 1.4,
+      "renderJsMaxMs": 3.8,
+      "renderJsSumMs": 103.7,
+      "mainLabelMs": 37,
+      "mainSampledMs": 221,
+      "mainBusyMs": 184,
+      "mainLongestMs": 4.1,
+      "mainOver50": 0,
+      "workerBusyMs": 87,
+      "gpuProcessBusyMs": 1389
+    }
+  ]
+}
