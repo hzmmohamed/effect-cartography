@@ -8,7 +8,13 @@
     "profile": "node profile/run.ts",
     "spike:gpu-tiers": "node gpu-tiers/run.ts",
     "spike:labels": "node labels/run.ts",
-    "spike:offscreen": "node offscreen/run.ts"
+    "spike:offscreen": "node offscreen/run.ts",
+    "pocketjs:fetch": "node pocketjs/fetch.ts",
+    "pocketjs:target": "node pocketjs/target/run.ts",
+    "pocketjs:tape": "node --expose-gc pocketjs/tape/run.ts",
+    "pocketjs:tape:assert": "node pocketjs/tape/run.ts --assert",
+    "pocketjs:cook": "node pocketjs/cook/run.ts",
+    "pocketjs:web": "node pocketjs/web/run.ts"
   },
   "dependencies": {
     "@stagemap/pick": "workspace:*",

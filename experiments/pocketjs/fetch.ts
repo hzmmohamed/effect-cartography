@@ -1,6 +1,6 @@
 /**
  * Fetches the published PocketJS package (`@pocketjs/framework`, pinned by
- * version and npm integrity hash) into `experiments/pocketjs/.vendor/`.
+ * version and npm integrity hash) into `experiments/pocketjs/vendor/`.
  *
  * The toys need three things from it, and nothing else:
  *   platforms/web/pocketjs.wasm      the Rust UI core (layout, style, animation, raster)
@@ -9,7 +9,7 @@
  *
  * It is fetched, not installed: the package depends on Babel, Vue, Solid and
  * a second TypeScript, none of which the toys use, and the wasm is a binary we
- * would rather not commit. `.vendor/` is git-ignored.
+ * would rather not commit. `vendor/` is git-ignored.
  *
  *   node experiments/pocketjs/fetch.ts
  */
@@ -22,7 +22,7 @@ export const VERSION = "0.17.0"
 const TARBALL = `https://registry.npmjs.org/@pocketjs/framework/-/framework-${VERSION}.tgz`
 const INTEGRITY = "sha512-8im1pWgiVyZZd4rD0TH9cUYhm2rdp38VVv2tWKlbvMRZymyQPYnRmAs0N56NoUqaEDauC4cy9wi6/5mhulBXtQ=="
 
-export const vendor = fileURLToPath(new URL("./.vendor/", import.meta.url))
+export const vendor = fileURLToPath(new URL("./vendor/", import.meta.url))
 export const pkg = `${vendor}package/`
 const stamp = `${vendor}version`
 
