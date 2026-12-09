@@ -8,6 +8,7 @@ MapLibre style JSON.
 ```
 packages/style   @stagemap/style: the library (Expr, Source, Layer, Style, Theme, Compile, Evaluate, Runtime, Split, Derivation)
 packages/tiles   @stagemap/tiles: TileService (main thread / Web Worker / HTTP), tiler, clusters, MapLibre bridge
+packages/maplibre-native  @stagemap/maplibre-native: Runtime.MapLike over maplibre-react-native 11 (types only, not run)
 apps/demo        Vite site: side-by-side comparison, composition, type safety, benchmarks
 ```
 
@@ -21,7 +22,7 @@ pnpm check            # tsc for library, type-level tests and demo
 pnpm test             # vitest (compiler, algebra, parity with MapLibre's evaluator)
 pnpm bench            # Node benchmarks → apps/demo/src/generated/bench-node.json
 pnpm bench:browser    # headless Chromium (SwiftShader) → bench-browser.json
-pnpm smoke            # drives the Compare and Split pages in headless Chromium
+pnpm smoke            # drives the Compare, Split and Targets pages in headless Chromium
 pnpm bench:tiles      # tile maker per tier (Node) → apps/demo/src/generated/bench-tiles.json
 pnpm bench:split      # Split page placements × tiers (headless Chromium, ≤ 5 min) → bench-split.json
 pnpm --filter demo gen:type-errors   # re-captures the tsc messages shown on "Type safety"
@@ -158,6 +159,24 @@ radius = interpolate(zoom, 10→1.5, 16→6) × (0.5 + clamp(riders / capacity, 
 - **Against the GeoJSON baseline, first load is 2–3× faster** (not counting the
   one-off index build, up to 80 ms at 50k). Theme switches take about 33 ms instead
   of 83–100 ms.
+
+## Targets: one style, several renderers
+
+`Compile.compile(style, { target })` lowers what a renderer lacks; the same
+`setState` / `setStatus` calls then produce the map calls that renderer
+understands (Targets tab; `Recorder` logs them).
+
+| | GL JS 6 | Native ≥ android 13.4 / iOS 6.30 | older native |
+|---|---|---|---|
+| `Expr.state` | `global-state` · 1 call | folded literals · 1 `setPaintProperty`/`setFilter` per property that reads the key | same |
+| `Status` | `feature-state` | `feature-state` | base + overlay layers split by id filters · ≤ 3 `setFilter` |
+| id | `promoteId` | top-level feature `id` | same |
+
+A randomized test checks that MapLibre's own evaluator shows the same values
+for every feature on every target after the same updates. The native adapter
+(`@stagemap/maplibre-native`) typechecks against maplibre-react-native 11.5.1
+and has never run on a device; its README has the command mapping, the gaps
+and a design note for an effect-ui Fabric backend.
 
 ## Limits of the POC
 

@@ -168,6 +168,9 @@ importers:
 
   apps/demo:
     dependencies:
+      '@stagemap/maplibre-native':
+        specifier: workspace:*
+        version: link:../../packages/maplibre-native
       '@stagemap/style':
         specifier: workspace:*
         version: link:../../packages/style
