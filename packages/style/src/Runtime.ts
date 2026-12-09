@@ -14,7 +14,7 @@ import * as Validation from "./Validation.ts"
 
 export interface MapLike {
   setGlobalStateProperty(name: string, value: unknown): unknown
-  setFeatureState(feature: { source: string; id: string | number }, state: Record<string, unknown>): unknown
+  setFeatureState(feature: { source: string; sourceLayer?: string; id: string | number }, state: Record<string, unknown>): unknown
   getSource(id: string): unknown
   setStyle(
     style: StyleSpecification,
@@ -105,7 +105,12 @@ export const attach = (map: MapLike, initial: Compiled): Live => {
       const name = nameOf(value)
       const k = `${source.id}/${id}`
       status.set(k, { ...status.get(k), [name]: value._tag })
-      map.setFeatureState({ source: source.id, id }, { [name]: value._tag })
+      // a vectorized style draws the source from a tileset, as one of its layers
+      const tiled = compiled.spec.layers.find((l) => "source-layer" in l && l["source-layer"] === source.id)
+      const target = tiled && "source" in tiled
+        ? { source: tiled.source as string, sourceLayer: source.id, id }
+        : { source: source.id, id }
+      map.setFeatureState(target, { [name]: value._tag })
     },
     restyle(next) {
       compiled = next
@@ -123,7 +128,9 @@ export const attach = (map: MapLike, initial: Compiled): Live => {
       const cond = compiled.visibility.get(layerId)
       if (!cond) return true
       const layer = compiled.spec.layers.find((l) => l.id === layerId)
-      const src = layer && "source" in layer ? (layer.source as string) : undefined
+      const src = layer && "source-layer" in layer && layer["source-layer"]
+        ? layer["source-layer"]
+        : layer && "source" in layer ? (layer.source as string) : undefined
       const idField = src ? compiled.sources.get(src)?.source.idField : undefined
       const id = idField ? properties[idField] : undefined
       return Boolean(
