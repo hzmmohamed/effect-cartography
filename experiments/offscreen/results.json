@@ -1,0 +1,47 @@
+{
+  "renderer": "SwiftShader (software WebGL)",
+  "rows": [
+    {
+      "stops": 50000,
+      "renderer": "main",
+      "mainBlockedMsPer200": 0,
+      "frames": 179,
+      "gapMedianMs": 16.7,
+      "gapP95Ms": 16.8,
+      "gapMaxMs": 50,
+      "framesOver50ms": 0
+    },
+    {
+      "stops": 50000,
+      "renderer": "main",
+      "mainBlockedMsPer200": 120,
+      "frames": 110,
+      "gapMedianMs": 16.7,
+      "gapP95Ms": 100,
+      "gapMaxMs": 100,
+      "framesOver50ms": 15
+    },
+    {
+      "stops": 50000,
+      "renderer": "worker",
+      "mainBlockedMsPer200": 0,
+      "frames": 181,
+      "gapMedianMs": 16.7,
+      "gapP95Ms": 16.7,
+      "gapMaxMs": 16.8,
+      "framesOver50ms": 0,
+      "handOverMs": 3.5
+    },
+    {
+      "stops": 50000,
+      "renderer": "worker",
+      "mainBlockedMsPer200": 120,
+      "frames": 181,
+      "gapMedianMs": 16.7,
+      "gapP95Ms": 16.7,
+      "gapMaxMs": 16.8,
+      "framesOver50ms": 0,
+      "handOverMs": 2.5
+    }
+  ]
+}
