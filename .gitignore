@@ -2,3 +2,6 @@ node_modules/
 dist/
 .direnv/
 *.tsbuildinfo
+type-errors-tmp-*/
+.tt/
+dist-shots/

@@ -1,0 +1,128 @@
+[
+  {
+    "file": "anchors.ts",
+    "title": "Layer ids are tracked in the Style's type, so anchors are checked.",
+    "code": "import { Expr, Layer, Style } from \"../src/index.ts\"\nimport { stops } from \"./setup.ts\"\n\nconst base = Style.make(Layer.background(\"paper\", { color: \"#ffffff\" }), Layer.background(\"labels\", {}))\nconst overlay = Style.make(Layer.circle(\"stop-dots\", stops, () => ({ radius: Expr.zoom })))\n\nexport const ok = base.pipe(Style.insertBefore(\"labels\", overlay))\nexport const typo = base.pipe(Style.insertBefore(\"lables\", overlay))",
+    "expected": [
+      "\"lables\" is not a layer of `base`"
+    ],
+    "errors": [
+      {
+        "file": "anchors.ts",
+        "line": 8,
+        "head": "Argument of type '\"lables\"' is not assignable to parameter of type '\"labels\" | \"paper\"'.",
+        "detail": "Argument of type '\"lables\"' is not assignable to parameter of type '\"labels\" | \"paper\"'."
+      }
+    ]
+  },
+  {
+    "file": "bad-values.ts",
+    "title": "Colours, field names and value types are checked; in JSON they fail at runtime (or silently).",
+    "code": "import { Expr, Layer } from \"../src/index.ts\"\nimport { stops } from \"./setup.ts\"\n\nexport const dots = Layer.circle(\"stop-dots\", stops, (stop) => ({\n  color: \"banana\",\n  radius: stop.ridres\n}))\n\nexport const labels = Layer.symbol(\"stop-labels\", stops, (stop) => ({\n  text: stop.riders\n}))",
+    "expected": [
+      "\"banana\" is not a Color",
+      "a typo'd field doesn't exist",
+      "a number is not a string label"
+    ],
+    "errors": [
+      {
+        "file": "bad-values.ts",
+        "line": 5,
+        "head": "Type '\"banana\"' is not assignable to type 'P<Color, \"stops\"> | undefined'.",
+        "detail": "Type '\"banana\"' is not assignable to type 'P<Color, \"stops\"> | undefined'."
+      },
+      {
+        "file": "bad-values.ts",
+        "line": 6,
+        "head": "Property 'ridres' does not exist on type 'Fields<\"stops\", { readonly id: string; readonly route: string; readonly riders: number; readonly mode: \"bus\" | \"metro\" | \"microbus\"; }>'. Did you mean 'riders'?",
+        "detail": "Property 'ridres' does not exist on type 'Fields<\"stops\", { readonly id: string; readonly route: string; readonly riders: number; readonly mode: \"bus\" | \"metro\" | \"microbus\"; }>'. Did you mean 'riders'?"
+      },
+      {
+        "file": "bad-values.ts",
+        "line": 10,
+        "head": "Type 'Expr<number, \"feature:stops\">' is not assignable to type 'L<string, \"stops\"> | undefined'.",
+        "detail": "Type 'number' is not assignable to type 'string'."
+      }
+    ]
+  },
+  {
+    "file": "exhaustive-status.ts",
+    "title": "A new status was added (\"Disrupted\"). Every style that matches on it now fails to compile.",
+    "code": "import { Expr, Layer } from \"../src/index.ts\"\nimport { stops, StopStatus } from \"./setup.ts\"\n\nexport const dots = Layer.circle(\"stop-dots\", stops, () => ({\n  color: Expr.match(\n    Expr.status(stops, StopStatus),\n    { Idle: \"#888888\", Hovered: \"#ff6600\", Selected: \"#cc3300\" }\n  )\n}))",
+    "expected": [
+      "Property 'Disrupted' is missing"
+    ],
+    "errors": [
+      {
+        "file": "exhaustive-status.ts",
+        "line": 7,
+        "head": "Property 'Disrupted' is missing in type '{ Idle: \"#888888\"; Hovered: \"#ff6600\"; Selected: \"#cc3300\"; }' but required in type '{ readonly Disrupted: Value<\"#888888\" | \"#cc3300\" | \"#ff6600\", \"feature:stops\" | \"state\" | \"status:stops\" | \"zoom\">; readonly Hovered: Value<\"#888888\" | \"#cc3300\" | \"#ff6600\", \"feature:stops\" | ... 2 more ... | \"zoom\">; readonly Idle: Value<...>; readonly Selected: Value<...>; }'.",
+        "detail": "Property 'Disrupted' is missing in type '{ Idle: \"#888888\"; Hovered: \"#ff6600\"; Selected: \"#cc3300\"; }' but required in type '{ readonly Disrupted: Value<\"#888888\" | \"#cc3300\" | \"#ff6600\", \"feature:stops\" | \"state\" | \"status:stops\" | \"zoom\">; readonly Hovered: Value<\"#888888\" | \"#cc3300\" | \"#ff6600\", \"feature:stops\" | ... 2 more ... | \"zoom\">; readonly Idle: Value<...>; readonly Selected: Value<...>; }'."
+      }
+    ]
+  },
+  {
+    "file": "layout-status.ts",
+    "title": "Hover/selection status can drive paint, but not layout (MapLibre rejects feature-state there).",
+    "code": "import { Expr, Layer } from \"../src/index.ts\"\nimport { stops, StopStatus } from \"./setup.ts\"\n\nexport const labels = Layer.symbol(\"stop-labels\", stops, (stop) => ({\n  text: stop.route,\n  textColor: Expr.match(Expr.status(stops, StopStatus), {\n    Idle: \"#333333\",\n    Hovered: \"#000000\",\n    Selected: \"#cc3300\",\n    Disrupted: \"#cc0000\"\n  }),\n  textSize: Expr.match(Expr.status(stops, StopStatus), { Idle: 12, Hovered: 14, Selected: 16, Disrupted: 16 })\n}))",
+    "expected": [
+      "\"status:stops\" is not assignable to LayoutDep"
+    ],
+    "errors": [
+      {
+        "file": "layout-status.ts",
+        "line": 12,
+        "head": "Type 'Expr<number, \"feature:stops\" | \"status:stops\" | \"zoom\">' is not assignable to type 'L<number, \"stops\"> | undefined'.",
+        "detail": "Type '\"status:stops\"' is not assignable to type 'LayoutDep<\"stops\">'."
+      }
+    ]
+  },
+  {
+    "file": "state-in-filter.ts",
+    "title": "A filter that reads app state would rebuild tiles on every change.",
+    "code": "import { Expr, Layer } from \"../src/index.ts\"\nimport { selectedRoute, stops } from \"./setup.ts\"\n\nexport const dots = Layer.circle(\"stop-dots\", stops, (stop) => ({\n  filter: Expr.eq(stop.route, Expr.state(selectedRoute))\n}))\n\n// The fix the error points to: same condition, paint-only.\nexport const fixed = Layer.circle(\"stop-dots\", stops, (stop) => ({\n  visibleWhen: Expr.eq(stop.route, Expr.state(selectedRoute))\n}))",
+    "expected": [
+      "\"state\" is not assignable to LayoutDep: use visibleWhen (repaint only)"
+    ],
+    "errors": [
+      {
+        "file": "state-in-filter.ts",
+        "line": 5,
+        "head": "Type 'Expr<boolean, \"feature:stops\" | \"state\">' is not assignable to type 'Value<boolean, LayoutDep<\"stops\">> | undefined'.",
+        "detail": "Type '\"state\"' is not assignable to type 'LayoutDep<\"stops\">'."
+      }
+    ]
+  },
+  {
+    "file": "static-only.ts",
+    "title": "Colour maths runs in the compiler, so it only takes static colours.",
+    "code": "import { Expr, Layer } from \"../src/index.ts\"\nimport { stops } from \"./setup.ts\"\n\nexport const dots = Layer.circle(\"stop-dots\", stops, (stop) => ({\n  color: Expr.darken(\n    Expr.match(stop.mode, { bus: \"#224488\", metro: \"#cc3300\", microbus: \"#888888\" }),\n    0.2\n  )\n}))",
+    "expected": [
+      "a feature-dependent colour can't be darkened at compile time"
+    ],
+    "errors": [
+      {
+        "file": "static-only.ts",
+        "line": 6,
+        "head": "Argument of type 'Expr<\"#224488\" | \"#888888\" | \"#cc3300\", \"feature:stops\">' is not assignable to parameter of type 'Value<Color, never>'.",
+        "detail": "Type '\"feature:stops\"' is not assignable to type 'never'."
+      }
+    ]
+  },
+  {
+    "file": "wrong-source.ts",
+    "title": "A field from another source: in JSON this silently reads null.",
+    "code": "import { Expr, Layer } from \"../src/index.ts\"\nimport { routes, stops } from \"./setup.ts\"\n\nexport const dots = Layer.circle(\"stop-dots\", stops, () => ({\n  radius: Expr.when(Expr.eq(routes.fields.name, \"Ring\"), 8, 4)\n}))",
+    "expected": [
+      "\"feature:routes\" is not assignable to \"feature:stops\""
+    ],
+    "errors": [
+      {
+        "file": "wrong-source.ts",
+        "line": 5,
+        "head": "Type 'Expr<number, \"feature:routes\" | \"feature:stops\" | \"state\" | \"status:stops\" | \"zoom\">' is not assignable to type 'P<number, \"stops\"> | undefined'.",
+        "detail": "Type '\"feature:routes\"' is not assignable to type 'PaintDep<\"stops\">'."
+      }
+    ]
+  }
+]

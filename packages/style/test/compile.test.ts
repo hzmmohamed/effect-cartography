@@ -29,8 +29,16 @@ describe("compile", () => {
     expect(l.filter).toBeUndefined()
     expect(l.paint["circle-opacity"][0]).toBe("case")
     expect(compiled.report.state).toEqual([
-      { key: "selectedRoute", readBy: ["stop-dots.opacity", "stop-dots.strokeOpacity"], cost: "repaint" }
+      { key: "selectedRoute", readBy: ["stop-dots.opacity", "stop-dots.strokeOpacity"], cost: "per-feature" }
     ])
+  })
+
+  it("lowers a state-dependent visibleWhen to a global-state filter on request", () => {
+    const out = Compile.compileSync(style, light, { visibleWhen: "filter" })
+    expect((out.spec.layers[1] as any).filter[0]).toBe("any")
+    expect((out.spec.layers[1] as any).paint["circle-opacity"]).toBeUndefined()
+    expect(out.report.state[0]!.cost).toBe("re-tile")
+    expect(validateStyleMin(out.spec)).toEqual([])
   })
 
   it("compiles a data-only visibleWhen to a filter", () => {
@@ -86,7 +94,7 @@ describe("style algebra", () => {
   it("group gates every layer on state without re-tiling", () => {
     const grouped = style.pipe(Style.group({ visibleWhen: Expr.eq(Expr.state(selectedRoute), "R1") }))
     const out = Compile.compileSync(grouped, light)
-    expect(out.report.state.every((s) => s.cost === "repaint")).toBe(true)
+    expect(out.report.state.every((s) => s.cost !== "re-tile")).toBe(true)
     expect(validateStyleMin(out.spec)).toEqual([])
   })
 })

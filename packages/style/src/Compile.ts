@@ -52,8 +52,14 @@ export interface StateReport {
   readonly key: string
   /** `layer.property` pairs that read the key. */
   readonly readBy: ReadonlyArray<string>
-  /** What `setState` on this key costs MapLibre. */
-  readonly cost: "repaint" | "re-tile"
+  /**
+   * What `setState` on this key costs MapLibre:
+   * - `uniform`: only constant-per-layer paint values change (cheap at any size);
+   * - `per-feature`: data-driven paint values are re-evaluated for every loaded
+   *   feature on the main thread (no re-tiling, but O(features));
+   * - `re-tile`: a filter or layout property reads it, so its source reloads in workers.
+   */
+  readonly cost: "uniform" | "per-feature" | "re-tile"
 }
 
 export interface Report {
@@ -75,6 +81,14 @@ export interface Compiled {
 
 export interface Options {
   readonly name?: string
+  /**
+   * How a `visibleWhen` that reads state is lowered. `"paint"` (default): an
+   * opacity switch, no re-tiling, but every feature stays drawn and is
+   * re-evaluated on change. `"filter"`: a filter reading global-state, so hidden
+   * features leave the tiles, at the price of a re-tile per change. Same source,
+   * different cost: pick per app from the benchmark.
+   */
+  readonly visibleWhen?: "paint" | "filter"
   readonly transition?: { readonly duration: number; readonly delay: number }
 }
 
@@ -213,10 +227,18 @@ const usesRuntimeState = (n: Node) => [...deps(n)].some((d) => d === "state" || 
  * One that reads state becomes a paint-only opacity switch, so toggling it is
  * a repaint, never a re-tile.
  */
-const lowerVisibility = (layer: Layer<string>): { layer: Layer<string>; note?: string } => {
+const lowerVisibility = (
+  layer: Layer<string>,
+  strategy: "paint" | "filter"
+): { layer: Layer<string>; note?: string } => {
   const cond = layer.visibleWhen
   if (!cond) return { layer }
-  if (!usesRuntimeState(cond)) {
+  const statusDep = [...deps(cond)].some((d) => d.startsWith("status:"))
+  if (!usesRuntimeState(cond) || (strategy === "filter" && !statusDep)) {
+    if (usesRuntimeState(cond)) {
+      const filter: Node = layer.filter ? { _tag: "Call", op: "all", args: [layer.filter, cond] } : cond
+      return { layer: { ...layer, filter }, note: "visibleWhen reads state; strategy \"filter\" → filter (re-tiles on change)" }
+    }
     const filter: Node = layer.filter ? { _tag: "Call", op: "all", args: [layer.filter, cond] } : cond
     return { layer: { ...layer, filter }, note: "visibleWhen reads only feature data → compiled to a filter" }
   }
@@ -237,7 +259,7 @@ const lowerVisibility = (layer: Layer<string>): { layer: Layer<string>; note?: s
 export const compileSync = (style: Style<string>, palette: Palette, options: Options = {}): Compiled => {
   const sources = new Map<string, { source: AnySource; derivations: Map<string, Derivation> }>()
   const states = new Map<string, StateKey<string, unknown>>()
-  const stateUse = new Map<string, { readBy: Array<string>; retile: boolean }>()
+  const stateUse = new Map<string, { readBy: Array<string>; retile: boolean; perFeature: boolean }>()
   const fields: Record<string, Set<string>> = {}
   const visibility = new Map<string, Node>()
   const layerReports: Array<LayerReport> = []
@@ -249,7 +271,7 @@ export const compileSync = (style: Style<string>, palette: Palette, options: Opt
       layerReports.push({ id: original.id, type: original.spec.type, source: undefined, notes: ["imported JSON"] })
       continue
     }
-    const { layer, note } = lowerVisibility(original)
+    const { layer, note } = lowerVisibility(original, options.visibleWhen ?? "paint")
     const notes: Array<string> = note ? [note] : []
     if (original.visibleWhen) visibility.set(layer.id, original.visibleWhen)
 
@@ -280,9 +302,10 @@ export const compileSync = (style: Style<string>, palette: Palette, options: Opt
           }
           if (m._tag === "State") {
             states.set(m.key.name, m.key)
-            const use = stateUse.get(m.key.name) ?? { readBy: [], retile: false }
+            const use = stateUse.get(m.key.name) ?? { readBy: [], retile: false, perFeature: false }
             if (!use.readBy.includes(where)) use.readBy.push(where)
             if (section !== "paint") use.retile = true
+            if ([...deps(node)].some((d) => d.startsWith("feature:") || d.startsWith("status:"))) use.perFeature = true
             stateUse.set(m.key.name, use)
           }
         })
@@ -342,7 +365,7 @@ export const compileSync = (style: Style<string>, palette: Palette, options: Opt
     palette,
     report: {
       layers: layerReports,
-      state: [...stateUse].map(([key, u]) => ({ key, readBy: u.readBy, cost: u.retile ? "re-tile" : "repaint" })),
+      state: [...stateUse].map(([key, u]) => ({ key, readBy: u.readBy, cost: u.retile ? "re-tile" : u.perFeature ? "per-feature" : "uniform" })),
       fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, [...v].sort()]))
     }
   }

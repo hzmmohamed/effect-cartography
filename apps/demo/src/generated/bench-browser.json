@@ -1,0 +1,366 @@
+{
+  "generatedAt": "2026-12-09T13:33:28.308Z",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "rows": [
+    {
+      "approach": "raw",
+      "stops": 2000,
+      "interaction": "Load data",
+      "samples": 1,
+      "medianMs": 62.70000000298023,
+      "p90Ms": 62.70000000298023
+    },
+    {
+      "approach": "raw",
+      "stops": 2000,
+      "interaction": "Filter to one route",
+      "samples": 15,
+      "medianMs": 33.20000000298023,
+      "p90Ms": 34.20000000298023
+    },
+    {
+      "approach": "raw",
+      "stops": 2000,
+      "interaction": "Select a stop",
+      "samples": 15,
+      "medianMs": 33.3999999910593,
+      "p90Ms": 33.6000000089407
+    },
+    {
+      "approach": "raw",
+      "stops": 2000,
+      "interaction": "Hover a stop",
+      "samples": 15,
+      "medianMs": 16.700000002980232,
+      "p90Ms": 16.900000005960464
+    },
+    {
+      "approach": "raw",
+      "stops": 2000,
+      "interaction": "Switch theme",
+      "samples": 15,
+      "medianMs": 33.29999999701977,
+      "p90Ms": 33.79999999701977
+    },
+    {
+      "approach": "staged",
+      "stops": 2000,
+      "interaction": "Load data",
+      "samples": 1,
+      "medianMs": 65,
+      "p90Ms": 65
+    },
+    {
+      "approach": "staged",
+      "stops": 2000,
+      "interaction": "Filter to one route",
+      "samples": 15,
+      "medianMs": 33.29999999701977,
+      "p90Ms": 33.5
+    },
+    {
+      "approach": "staged",
+      "stops": 2000,
+      "interaction": "Select a stop",
+      "samples": 15,
+      "medianMs": 16.600000008940697,
+      "p90Ms": 16.900000005960464
+    },
+    {
+      "approach": "staged",
+      "stops": 2000,
+      "interaction": "Hover a stop",
+      "samples": 15,
+      "medianMs": 16.700000002980232,
+      "p90Ms": 16.799999997019768
+    },
+    {
+      "approach": "staged",
+      "stops": 2000,
+      "interaction": "Switch theme",
+      "samples": 15,
+      "medianMs": 33.29999999701977,
+      "p90Ms": 33.599999994039536
+    },
+    {
+      "approach": "staged-filter",
+      "stops": 2000,
+      "interaction": "Load data",
+      "samples": 1,
+      "medianMs": 64.20000000298023,
+      "p90Ms": 64.20000000298023
+    },
+    {
+      "approach": "staged-filter",
+      "stops": 2000,
+      "interaction": "Filter to one route",
+      "samples": 15,
+      "medianMs": 33.20000000298023,
+      "p90Ms": 33.70000000298023
+    },
+    {
+      "approach": "staged-filter",
+      "stops": 2000,
+      "interaction": "Select a stop",
+      "samples": 15,
+      "medianMs": 16.700000002980232,
+      "p90Ms": 17.099999994039536
+    },
+    {
+      "approach": "staged-filter",
+      "stops": 2000,
+      "interaction": "Hover a stop",
+      "samples": 15,
+      "medianMs": 16.700000002980232,
+      "p90Ms": 16.799999997019768
+    },
+    {
+      "approach": "staged-filter",
+      "stops": 2000,
+      "interaction": "Switch theme",
+      "samples": 15,
+      "medianMs": 33.3999999910593,
+      "p90Ms": 33.5
+    },
+    {
+      "approach": "raw",
+      "stops": 10000,
+      "interaction": "Load data",
+      "samples": 1,
+      "medianMs": 180.90000000596046,
+      "p90Ms": 180.90000000596046
+    },
+    {
+      "approach": "raw",
+      "stops": 10000,
+      "interaction": "Filter to one route",
+      "samples": 15,
+      "medianMs": 33.6000000089407,
+      "p90Ms": 66.79999999701977
+    },
+    {
+      "approach": "raw",
+      "stops": 10000,
+      "interaction": "Select a stop",
+      "samples": 15,
+      "medianMs": 33.29999999701977,
+      "p90Ms": 33.70000000298023
+    },
+    {
+      "approach": "raw",
+      "stops": 10000,
+      "interaction": "Hover a stop",
+      "samples": 15,
+      "medianMs": 16.69999998807907,
+      "p90Ms": 17
+    },
+    {
+      "approach": "raw",
+      "stops": 10000,
+      "interaction": "Switch theme",
+      "samples": 15,
+      "medianMs": 33.3999999910593,
+      "p90Ms": 33.5
+    },
+    {
+      "approach": "staged",
+      "stops": 10000,
+      "interaction": "Load data",
+      "samples": 1,
+      "medianMs": 181.20000000298023,
+      "p90Ms": 181.20000000298023
+    },
+    {
+      "approach": "staged",
+      "stops": 10000,
+      "interaction": "Filter to one route",
+      "samples": 15,
+      "medianMs": 66.6000000089407,
+      "p90Ms": 66.79999999701977
+    },
+    {
+      "approach": "staged",
+      "stops": 10000,
+      "interaction": "Select a stop",
+      "samples": 15,
+      "medianMs": 16.5,
+      "p90Ms": 17
+    },
+    {
+      "approach": "staged",
+      "stops": 10000,
+      "interaction": "Hover a stop",
+      "samples": 15,
+      "medianMs": 16.600000008940697,
+      "p90Ms": 16.799999997019768
+    },
+    {
+      "approach": "staged",
+      "stops": 10000,
+      "interaction": "Switch theme",
+      "samples": 15,
+      "medianMs": 67,
+      "p90Ms": 116.59999999403954
+    },
+    {
+      "approach": "staged-filter",
+      "stops": 10000,
+      "interaction": "Load data",
+      "samples": 1,
+      "medianMs": 198.20000000298023,
+      "p90Ms": 198.20000000298023
+    },
+    {
+      "approach": "staged-filter",
+      "stops": 10000,
+      "interaction": "Filter to one route",
+      "samples": 15,
+      "medianMs": 33.30000001192093,
+      "p90Ms": 50.29999999701977
+    },
+    {
+      "approach": "staged-filter",
+      "stops": 10000,
+      "interaction": "Select a stop",
+      "samples": 15,
+      "medianMs": 16.600000008940697,
+      "p90Ms": 16.799999997019768
+    },
+    {
+      "approach": "staged-filter",
+      "stops": 10000,
+      "interaction": "Hover a stop",
+      "samples": 15,
+      "medianMs": 16.700000002980232,
+      "p90Ms": 17
+    },
+    {
+      "approach": "staged-filter",
+      "stops": 10000,
+      "interaction": "Switch theme",
+      "samples": 15,
+      "medianMs": 33.599999994039536,
+      "p90Ms": 50
+    },
+    {
+      "approach": "raw",
+      "stops": 50000,
+      "interaction": "Load data",
+      "samples": 1,
+      "medianMs": 664.2000000029802,
+      "p90Ms": 664.2000000029802
+    },
+    {
+      "approach": "raw",
+      "stops": 50000,
+      "interaction": "Filter to one route",
+      "samples": 15,
+      "medianMs": 66.09999999403954,
+      "p90Ms": 200.29999999701977
+    },
+    {
+      "approach": "raw",
+      "stops": 50000,
+      "interaction": "Select a stop",
+      "samples": 15,
+      "medianMs": 50,
+      "p90Ms": 66.6000000089407
+    },
+    {
+      "approach": "raw",
+      "stops": 50000,
+      "interaction": "Hover a stop",
+      "samples": 15,
+      "medianMs": 16.69999998807907,
+      "p90Ms": 16.900000005960464
+    },
+    {
+      "approach": "raw",
+      "stops": 50000,
+      "interaction": "Switch theme",
+      "samples": 15,
+      "medianMs": 100,
+      "p90Ms": 190
+    },
+    {
+      "approach": "staged",
+      "stops": 50000,
+      "interaction": "Load data",
+      "samples": 1,
+      "medianMs": 714.7999999970198,
+      "p90Ms": 714.7999999970198
+    },
+    {
+      "approach": "staged",
+      "stops": 50000,
+      "interaction": "Filter to one route",
+      "samples": 15,
+      "medianMs": 202.29999999701977,
+      "p90Ms": 217.29999999701977
+    },
+    {
+      "approach": "staged",
+      "stops": 50000,
+      "interaction": "Select a stop",
+      "samples": 15,
+      "medianMs": 16.5,
+      "p90Ms": 17.700000002980232
+    },
+    {
+      "approach": "staged",
+      "stops": 50000,
+      "interaction": "Hover a stop",
+      "samples": 15,
+      "medianMs": 16.700000002980232,
+      "p90Ms": 17.299999997019768
+    },
+    {
+      "approach": "staged",
+      "stops": 50000,
+      "interaction": "Switch theme",
+      "samples": 15,
+      "medianMs": 285.69999998807907,
+      "p90Ms": 317
+    },
+    {
+      "approach": "staged-filter",
+      "stops": 50000,
+      "interaction": "Load data",
+      "samples": 1,
+      "medianMs": 681.2999999970198,
+      "p90Ms": 681.2999999970198
+    },
+    {
+      "approach": "staged-filter",
+      "stops": 50000,
+      "interaction": "Filter to one route",
+      "samples": 15,
+      "medianMs": 33.5,
+      "p90Ms": 166.70000000298023
+    },
+    {
+      "approach": "staged-filter",
+      "stops": 50000,
+      "interaction": "Select a stop",
+      "samples": 15,
+      "medianMs": 16.600000008940697,
+      "p90Ms": 17
+    },
+    {
+      "approach": "staged-filter",
+      "stops": 50000,
+      "interaction": "Hover a stop",
+      "samples": 15,
+      "medianMs": 16.69999998807907,
+      "p90Ms": 17.100000008940697
+    },
+    {
+      "approach": "staged-filter",
+      "stops": 50000,
+      "interaction": "Switch theme",
+      "samples": 15,
+      "medianMs": 93.40000000596046,
+      "p90Ms": 143.3999999910593
+    }
+  ]
+}

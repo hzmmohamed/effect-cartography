@@ -14,7 +14,13 @@ export interface MapLike {
   setGlobalStateProperty(name: string, value: unknown): unknown
   setFeatureState(feature: { source: string; id: string | number }, state: Record<string, unknown>): unknown
   getSource(id: string): unknown
-  setStyle(style: StyleSpecification, options?: { diff?: boolean }): unknown
+  setStyle(
+    style: StyleSpecification,
+    options?: {
+      diff?: boolean
+      transformStyle?: (previous: StyleSpecification | undefined, next: StyleSpecification) => StyleSpecification
+    }
+  ): unknown
   getZoom(): number
 }
 
@@ -43,7 +49,12 @@ export interface Live {
   setStatus<Src extends AnySource>(source: Src, id: string | number, status: StatusValue<string>): void
   /** Runs the source's derivations once per feature, then hands the data to MapLibre. */
   setData<Src extends AnySource>(source: Src, features: ReadonlyArray<Feature<PropertiesOf<Src>>>): void
-  /** Swap in a recompiled style (new theme, new layers) with a minimal diff. */
+  /**
+   * Swap in a recompiled style (new theme, new layers) with a minimal diff.
+   * Keeps the data already loaded into this style's GeoJSON sources: MapLibre
+   * diffs against its live state, so an empty `data` in the new spec would
+   * otherwise wipe them.
+   */
   restyle(next: Compiled): void
   /** Whether a feature under the pointer is actually visible (paint-only hiding keeps it hit-testable). */
   isVisible(layerId: string, properties: Readonly<Record<string, unknown>>): boolean
@@ -85,7 +96,15 @@ export const attach = (map: MapLike, initial: Compiled): Live => {
     },
     restyle(next) {
       compiled = next
-      map.setStyle(next.spec, { diff: true })
+      const ours = new Set(next.sources.keys())
+      map.setStyle(next.spec, {
+        diff: true,
+        transformStyle: (previous, spec) => {
+          if (!previous) return spec
+          const kept = Object.entries(previous.sources).filter(([id]) => ours.has(id) && id in spec.sources)
+          return { ...spec, sources: { ...spec.sources, ...Object.fromEntries(kept) } }
+        }
+      })
     },
     isVisible(layerId, properties) {
       const cond = compiled.visibility.get(layerId)

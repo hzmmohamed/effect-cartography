@@ -1,4 +1,4 @@
-// A field from another source: in JSON this silently reads `null`.
+// A field from another source: in JSON this silently reads null.
 import { Expr, Layer } from "../src/index.ts"
 import { routes, stops } from "./setup.ts"
 

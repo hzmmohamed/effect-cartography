@@ -1,0 +1,135 @@
+{
+  "generatedAt": "2026-12-09T13:29:53.642Z",
+  "env": {
+    "node": "v24.22.3",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12700H"
+  },
+  "timings": [
+    {
+      "name": "raw: build style JSON (function call)",
+      "meanMs": 0.0002991148832816272,
+      "p99Ms": 0.0005219999998189451,
+      "rme": 0.22593372434776285,
+      "samples": 1337279
+    },
+    {
+      "name": "stagemap: compile transit style (6 layers)",
+      "meanMs": 0.05977388732815084,
+      "p99Ms": 0.0879796800000351,
+      "rme": 3.5494463666700513,
+      "samples": 6692
+    },
+    {
+      "name": "stagemap: compile 120-layer style",
+      "meanMs": 1.252359156249985,
+      "p99Ms": 3.026837840000335,
+      "rme": 4.436974219739906,
+      "samples": 320
+    },
+    {
+      "name": "stagemap: Evaluate radius × 10k stops (JS)",
+      "meanMs": 3.295426213114734,
+      "p99Ms": 4.05843961000007,
+      "rme": 1.2963151895447853,
+      "samples": 122
+    },
+    {
+      "name": "MapLibre: evaluate radius × 10k stops",
+      "meanMs": 3.514132929824527,
+      "p99Ms": 3.7719965600002117,
+      "rme": 0.5476063708863057,
+      "samples": 114
+    }
+  ],
+  "work": [
+    {
+      "interaction": "Filter to one route",
+      "raw": {
+        "calls": "4 × setFilter",
+        "retiledSources": 2,
+        "note": "every setFilter reloads its layer's source (style.ts _updateLayer → 'reload')"
+      },
+      "staged": {
+        "calls": "1 × setGlobalStateProperty",
+        "retiledSources": 0,
+        "note": "paint strategy: per-feature repaint · filter strategy: re-tile (2 sources)"
+      }
+    },
+    {
+      "interaction": "Select a stop",
+      "raw": {
+        "calls": "1 × setFilter (highlight layer)",
+        "retiledSources": 1,
+        "note": "the usual 'selected' layer pattern"
+      },
+      "staged": {
+        "calls": "≤ 2 × setFeatureState",
+        "retiledSources": 0,
+        "note": "Status → feature-state"
+      }
+    },
+    {
+      "interaction": "Hover a stop",
+      "raw": {
+        "calls": "≤ 2 × setFeatureState",
+        "retiledSources": 0,
+        "note": "already the cheap path"
+      },
+      "staged": {
+        "calls": "≤ 2 × setFeatureState",
+        "retiledSources": 0,
+        "note": "same mechanism"
+      }
+    },
+    {
+      "interaction": "Switch theme",
+      "raw": {
+        "calls": "setStyle(diff)",
+        "retiledSources": 0,
+        "total": 8,
+        "counts": {
+          "setPaintProperty": 8
+        }
+      },
+      "staged": {
+        "calls": "setStyle(diff)",
+        "retiledSources": 0,
+        "total": 7,
+        "counts": {
+          "setPaintProperty": 7
+        }
+      }
+    },
+    {
+      "interaction": "Wider lines (accessibility)",
+      "raw": {
+        "calls": "setStyle(diff)",
+        "retiledSources": 0,
+        "total": 2,
+        "counts": {
+          "setPaintProperty": 2
+        }
+      },
+      "staged": {
+        "calls": "setStyle(diff)",
+        "retiledSources": 0,
+        "total": 2,
+        "counts": {
+          "setPaintProperty": 2
+        }
+      }
+    }
+  ],
+  "code": {
+    "raw": {
+      "style": 95,
+      "wiring": 68
+    },
+    "staged": {
+      "style": 86,
+      "wiring": 83
+    },
+    "compiledJSONBytes": 2698,
+    "rawJSONBytes": 2050
+  }
+}

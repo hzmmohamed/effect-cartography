@@ -7,7 +7,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "tsc -p tsconfig.json",
-    "bench:browser": "node --experimental-strip-types scripts/browser-bench.ts"
+    "bench:browser": "node scripts/browser-bench.ts",
+    "bench:node": "node scripts/bench-node.ts",
+    "gen:type-errors": "node scripts/type-errors.ts",
+    "smoke": "node scripts/smoke.ts"
   },
   "dependencies": {
     "@stagemap/style": "workspace:*",
@@ -16,7 +19,9 @@
   },
   "devDependencies": {
     "@maplibre/maplibre-gl-style-spec": "27.2.0",
+    "@types/node": "^24.19.4",
     "playwright-core": "1.65.2",
+    "tinybench": "6.2.5",
     "typescript": "7.0.2",
     "vite": "8.4.2"
   }
