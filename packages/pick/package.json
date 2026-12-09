@@ -1,0 +1,26 @@
+{
+  "name": "@stagemap/pick",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mapbox/vector-tile": "3.0.0",
+    "@stagemap/style": "workspace:*",
+    "@stagemap/tiles": "workspace:*",
+    "effect": "4.2.1",
+    "flatbush": "4.9.0",
+    "pbf": "5.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

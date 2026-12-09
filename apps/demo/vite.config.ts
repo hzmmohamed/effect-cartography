@@ -18,6 +18,13 @@ const tiles = () => ({
         next
       )
     })
+    // the Pick page's server placement: single picks and pick tiles
+    server.middlewares.use("/pick", (req, res, next) => {
+      server.ssrLoadModule("/src/pick/server.ts").then(
+        (m) => (m as typeof import("./src/pick/server.ts")).handle(req, res, next),
+        next
+      )
+    })
   }
 })
 

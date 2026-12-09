@@ -4,6 +4,7 @@ import { backendsPage } from "./pages/backends.ts"
 import { benchPage } from "./pages/bench.ts"
 import { comparePage } from "./pages/compare.ts"
 import { composePage } from "./pages/compose.ts"
+import { pickPage } from "./pages/pick.ts"
 import { splitPage } from "./pages/split.ts"
 import { targetsPage } from "./pages/targets.ts"
 import { typesPage } from "./pages/types.ts"
@@ -16,6 +17,7 @@ const pages = {
   types: { label: "Type safety", make: typesPage },
   split: { label: "Split", make: splitPage },
   backends: { label: "Backends", make: backendsPage },
+  pick: { label: "Pick", make: pickPage },
   validation: { label: "Validation", make: validationPage },
   targets: { label: "Targets", make: targetsPage },
   bench: { label: "Benchmarks", make: benchPage }

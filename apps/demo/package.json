@@ -10,7 +10,9 @@
     "bench:browser": "node scripts/browser-bench.ts",
     "bench:node": "node scripts/bench-node.ts",
     "gen:type-errors": "node scripts/type-errors.ts",
-    "smoke": "node scripts/smoke.ts && node scripts/smoke-split.ts && node scripts/smoke-targets.ts && node scripts/smoke-backends.ts",
+    "smoke": "node scripts/smoke.ts && node scripts/smoke-split.ts && node scripts/smoke-targets.ts && node scripts/smoke-backends.ts && node scripts/smoke-pick.ts",
+    "bench:pick": "node scripts/browser-bench-pick.ts",
+    "bench:pick-tiles": "node scripts/bench-pick-tiles.ts",
     "bench:tiles": "node scripts/bench-tiles.ts",
     "bench:split": "node scripts/browser-bench-split.ts",
     "bench:backends": "node scripts/browser-bench-backends.ts",
@@ -19,6 +21,7 @@
   },
   "dependencies": {
     "@stagemap/maplibre-native": "workspace:*",
+    "@stagemap/pick": "workspace:*",
     "@stagemap/style": "workspace:*",
     "@stagemap/tiles": "workspace:*",
     "effect": "4.2.1",

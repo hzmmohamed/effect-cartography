@@ -171,6 +171,9 @@ importers:
       '@stagemap/maplibre-native':
         specifier: workspace:*
         version: link:../../packages/maplibre-native
+      '@stagemap/pick':
+        specifier: workspace:*
+        version: link:../../packages/pick
       '@stagemap/style':
         specifier: workspace:*
         version: link:../../packages/style
@@ -224,6 +227,37 @@ importers:
       effect:
         specifier: 4.2.1
         version: 4.2.1
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.2(@types/node@24.19.4)(terser@5.51.4))
+
+  packages/pick:
+    dependencies:
+      '@mapbox/vector-tile':
+        specifier: 3.0.0
+        version: 3.0.0
+      '@stagemap/style':
+        specifier: workspace:*
+        version: link:../style
+      '@stagemap/tiles':
+        specifier: workspace:*
+        version: link:../tiles
+      effect:
+        specifier: 4.2.1
+        version: 4.2.1
+      flatbush:
+        specifier: 4.9.0
+        version: 4.9.0
+      pbf:
+        specifier: 5.2.1
+        version: 5.2.1
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.4
+        version: 24.19.4
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -1033,6 +1067,9 @@ packages:
 
   flatbuffers@25.9.23:
     resolution: {integrity: sha512-MI1qs7Lo4Syw0EOzUl0xjs2lsoeqFku44KpngfIduHBYvzm8h2+7K8YMQh1JtVVVrUvhLpNwqVi4DERegUJhPQ==}
+
+  flatbush@4.9.0:
+    resolution: {integrity: sha512-rEnIhaT0LPOgg7RdrHWy6wE4D4bZuUwJ92lz0r3/eAgRzRBEyFftFUg+9CtTmnRVQ7Q3Ub93vUdNj8/9n9b5fA==}
 
   flatgeobuf@4.6.1:
     resolution: {integrity: sha512-oj1QaFZ91dxI+HdX/t4iu7sdMOz1y2wKDLdNvz+5n70WQ1qpMC19P4mjvS/j4tcllYlYioKCGPIKF3uR9RGuOg==}
@@ -2497,6 +2534,8 @@ snapshots:
       - supports-color
 
   flatbuffers@25.9.23: {}
+
+  flatbush@4.9.0: {}
 
   flatgeobuf@4.6.1:
     dependencies:
