@@ -31,25 +31,34 @@ export interface Row {
   readonly clientMedianMs: number
   readonly styleBytes: number
   readonly perFeatureNodes: number
+  /** Set when a step timed out or threw; the numbers are then zero. */
+  readonly error?: string
+}
+
+const failed = {
+  warmMs: 0, loadMs: 0, panMedianMs: 0, panP90Ms: 0, pans: 0, themeMs: 0, themeRefetches: 0, tiles: 0, aborted: 0,
+  bytesPerTile: 0, tileMedianMs: 0, clientMedianMs: 0, styleBytes: 0, perFeatureNodes: 0
 }
 
 export interface Config {
-  readonly stopCounts: ReadonlyArray<number>
-  readonly zooms: ReadonlyArray<number>
+  /** Stop count and zoom pairs to run every placement and tier at. */
+  readonly cases: ReadonlyArray<{ readonly stops: number; readonly zoom: number }>
   readonly rounds: number
   readonly stage: HTMLElement
   readonly placements?: ReadonlyArray<Placement>
   readonly onProgress?: (msg: string) => void
 }
 
-const idle = (map: Map) =>
-  new Promise<void>((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error("timed out waiting for idle")), 30_000)
-    map.once("idle", () => {
-      clearTimeout(t)
-      resolve()
-    })
+/** Per-step limit: a step that takes longer fails its row rather than the run. */
+const STEP_MS = 15_000
+
+const within = <A>(p: Promise<A>, ms: number, what: string) =>
+  new Promise<A>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`timed out after ${ms / 1000} s: ${what}`)), ms)
+    p.then((a) => (clearTimeout(t), resolve(a)), (e) => (clearTimeout(t), reject(e)))
   })
+
+const idle = (map: Map) => within(new Promise<void>((r) => map.once("idle", () => r())), STEP_MS, "waiting for idle")
 
 const timed = async (map: Map, act: () => void) => {
   const done = idle(map)
@@ -77,41 +86,45 @@ export const combos = (placements: ReadonlyArray<Placement>): Array<Combo> =>
   )
 
 /** Jumps of ~0.03° east, alternating north and south: ≈ 700 px at z14 (all new tiles), ≈ 175 px at z12. */
-const stops = (rounds: number): Array<[number, number]> =>
+const jumps = (rounds: number): Array<[number, number]> =>
   Array.from({ length: rounds }, (_, i) => [center[0] - 0.1 + (i + 1) * 0.03, center[1] + (i % 2 ? 0.02 : -0.02)])
 
 export const run = async (config: Config): Promise<Array<Row>> => {
   const rows: Array<Row> = []
-  for (const n of config.stopCounts) {
-    for (const zoom of config.zooms) {
-      for (const { placement, tier, label } of combos(config.placements ?? ["geojson", "main", "worker", "http"])) {
-        config.onProgress?.(`${placement} · ${label} · ${n.toLocaleString()} stops · z${zoom}`)
-        const warmMs = await warm(placement, n, tier)
-        const el = document.createElement("div")
-        el.style.cssText = "width:800px;height:500px"
-        config.stage.replaceChildren(el)
-
+  for (const { stops: n, zoom } of config.cases) {
+    for (const { placement, tier, label } of combos(config.placements ?? ["geojson", "main", "worker", "http"])) {
+      const what = `${placement} · ${label} · ${n.toLocaleString()} stops · z${zoom}`
+      config.onProgress?.(what)
+      const el = document.createElement("div")
+      el.style.cssText = "width:800px;height:500px"
+      config.stage.replaceChildren(el)
+      let m: ReturnType<typeof createSplitMap> | undefined
+      let step = "warm"
+      try {
+        const warmMs = await within(warm(placement, n, tier), 30_000, "building the index")
+        step = "load"
         const t0 = performance.now()
-        const m = createSplitMap(el, { center: [center[0], center[1]], zoom, fadeDuration: 0 }, {
+        const map = (m = createSplitMap(el, { center: [center[0], center[1]], zoom, fadeDuration: 0 }, {
           placement,
           tier,
           dataset: n,
           theme: "light"
-        })
-        await new Promise((r) => m.map.once("load", r))
-        await idle(m.map)
+        })).map
+        // `load` and the first `idle` can fire in the same frame: listen for idle from inside load
+        await within(new Promise<void>((r) => map.once("load", () => map.once("idle", () => r()))), STEP_MS, "initial load")
         const loadMs = performance.now() - t0
 
+        step = "jump"
         const pans: Array<number> = []
-        for (const c of stops(config.rounds)) pans.push(await timed(m.map, () => m.map.jumpTo({ center: c })))
+        for (const c of jumps(config.rounds)) pans.push(await timed(map, () => map.jumpTo({ center: c })))
         const ok = m.tiles.filter((t) => t.outcome === "ok")
         const aborted = m.tiles.filter((t) => t.outcome === "aborted").length
 
+        step = "theme"
         m.resetTiles()
-        const themeMs = await timed(m.map, () => m.setTheme("dark"))
+        const themeMs = await timed(map, () => m!.setTheme("dark"))
         const themeRefetches = m.tiles.length
         const cost = clientCost(m.config)
-        m.dispose()
 
         rows.push({
           placement,
@@ -133,6 +146,13 @@ export const run = async (config: Config): Promise<Array<Row>> => {
           styleBytes: cost.bytes,
           perFeatureNodes: cost.perFeatureNodes
         })
+      } catch (e) {
+        // record it and move on: one stuck combination must not stall the run
+        const pending = m?.tiles.filter((t) => t.outcome !== "ok").length ?? 0
+        rows.push({ ...failed, placement, tier: label, stops: n, zoom, error: `${step}: ${String(e)} (${pending} tiles not ok)` })
+        config.onProgress?.(`${what}: FAILED at ${step}: ${String(e)}`)
+      } finally {
+        m?.dispose()
       }
     }
   }

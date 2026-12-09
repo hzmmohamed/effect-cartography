@@ -6,7 +6,8 @@ where each piece runs (compile time, GPU, tile worker, host) and emits ordinary
 MapLibre style JSON.
 
 ```
-packages/style   @stagemap/style: the library (Expr, Source, Layer, Style, Theme, Compile, Evaluate, Runtime)
+packages/style   @stagemap/style: the library (Expr, Source, Layer, Style, Theme, Compile, Evaluate, Runtime, Split, Derivation)
+packages/tiles   @stagemap/tiles: TileService (main thread / Web Worker / HTTP), tiler, clusters, MapLibre bridge
 apps/demo        Vite site: side-by-side comparison, composition, type safety, benchmarks
 ```
 
@@ -20,7 +21,9 @@ pnpm check            # tsc for library, type-level tests and demo
 pnpm test             # vitest (compiler, algebra, parity with MapLibre's evaluator)
 pnpm bench            # Node benchmarks → apps/demo/src/generated/bench-node.json
 pnpm bench:browser    # headless Chromium (SwiftShader) → bench-browser.json
-pnpm smoke            # drives the Compare page in headless Chromium
+pnpm smoke            # drives the Compare and Split pages in headless Chromium
+pnpm bench:tiles      # tile maker per tier (Node) → apps/demo/src/generated/bench-tiles.json
+pnpm bench:split      # Split page placements × tiers (headless Chromium, ≤ 5 min) → bench-split.json
 pnpm --filter demo gen:type-errors   # re-captures the tsc messages shown on "Type safety"
 ```
 
@@ -92,10 +95,65 @@ Treat the pairs as comparable; the absolute numbers are pessimistic.
   the sources are carried over with `transformStyle`; `Runtime.restyle` does this
   for you.
 
+## Split: style work where the tiles are made
+
+`Split.split(style, { placement: "server" })` cuts every property at the dependency
+boundary. Subtrees that read only feature fields and named derivations go into a
+JSON `Plan` that the tile maker evaluates per feature and stores as
+`__p_<layer>_<property>`. Zoom, `state` and `status` stay in the client style, which
+reads the baked fields instead:
+
+```
+radius = interpolate(zoom, 10→1.5, 16→6) × (0.5 + clamp(riders / capacity, 0, 1.5))
+         └─────────── client ──────────┘   └──── baked: __p_stop-dots_circle-radius ────┘
+```
+
+- **The theme stays on the client.** A baked theme token is stored as its name
+  (`"@warning"`). The client maps names to colours with a `match` that the compiler
+  folds per palette. Colour maths on a token (`darken(accent, 0.35)`) becomes one
+  name too and is folded on the client. A token used as a value (compared,
+  interpolated) keeps its subtree on the client. A theme switch recompiles the
+  client style and refetches no tiles.
+- **Named derivations.** `Derivation.named(stops, "load", { input, output, fn })`
+  registers a Schema-typed function as `"stops.load"`. Every process that imports the
+  defining module resolves it by name, and its input is decoded and its output
+  checked there. `Source.derive` closures still work locally; a server plan rejects
+  them with a pointer to the fix.
+- **`@stagemap/tiles`.** `TileService.getTile({ dataset, source, z, x, y, tier })`
+  returns Mapbox Vector Tiles. Three Layers provide it: `local`, `Worker.layer`
+  (interruption posts `Cancel`, and the worker drops queued requests) and
+  `Http.layer` (`fetch` with the Effect's AbortSignal, served by `Server.handler`,
+  which the demo mounts as Vite middleware under `/tiles`). `Protocol.register`
+  bridges it to `maplibregl.addProtocol`: when MapLibre aborts a tile, the Effect is
+  interrupted. There are three tiers:
+  - `raw`: fields as given; the bridge derives on the main thread.
+  - `derived`: named derivations plus supercluster clusters with typed aggregates.
+  - `prestyled`: the plan baked in, with fields the client no longer reads dropped.
+
+**What the numbers say** (Split page, headless Chromium + Node):
+
+- **Clustering at the tile maker is the big win.** At z12, tiles shrink from 31 KB
+  to 0.8 KB and load time drops by about 40%.
+- **Pre-styling mostly saves bytes.** Tiles are about 40% smaller than derived ones
+  at z14, and time to idle improves by only 10–15% at 50k stops (within a frame at
+  10k).
+- **Pre-styling's costs.** The client style grows slightly (2.9 KB vs 2.7 KB of
+  name→colour tables), and the client still evaluates 60 of 73 per-feature
+  operators.
+- **Placement (main thread / worker / dev server) moves time to idle by about one
+  frame.** MapLibre's parsing dominates. Raw low-zoom tiles are where the main
+  thread would stutter: 8 ms to cut plus 20 ms to derive per tile at 50k.
+- **Against the GeoJSON baseline, first load is 2–3× faster** (not counting the
+  one-off index build, up to 80 ms at 50k). Theme switches take about 33 ms instead
+  of 83–100 ms.
+
 ## Limits of the POC
 
-- GeoJSON sources only; derived fields over vector tiles would need a custom
-  protocol or worker source.
+- `Compile` emits GeoJSON sources; tiles come from `@stagemap/tiles` via a custom
+  protocol (`Vector.vectorize`). The HTTP placement needs the dev server
+  (`vite build` output has no `/tiles`).
+- The plan travels by importing the same style module on both sides. It is plain
+  JSON and could be shipped instead, but nothing does that yet.
 - About 20 expression operators. Colour interpolation in `Evaluate` uses the
   nearest stop. Zoom curves can only combine when their stops match.
 - A paint-only `visibleWhen` hides features but keeps them in the tiles: labels

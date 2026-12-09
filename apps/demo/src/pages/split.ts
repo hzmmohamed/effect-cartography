@@ -58,7 +58,7 @@ const browserTable = (rows: ReadonlyArray<Row>) =>
       r.placement === "geojson" ? "—" : kb(r.bytesPerTile),
       r.tier === "raw" ? `${ms(r.clientMedianMs)} ms` : "—",
       h("span", {}, `${ms(r.themeMs)} ms`, h("br"), h("small", {}, `${r.themeRefetches} tiles refetched`)),
-      String(r.perFeatureNodes)
+      r.error ? h("span", { class: "err-msg" }, r.error) : String(r.perFeatureNodes)
     ])
 
 const nodeTable = () =>
@@ -173,11 +173,19 @@ export const splitPage = () => {
     m?.dispose()
     m = undefined
     const rows = await run({
-      stopCounts: auto ? [10_000, 50_000] : [10_000],
-      zooms: [12, 14],
-      rounds: auto ? 8 : 5,
+      // 10k at a clustered and a point zoom; 50k at the point zoom, where the tiers differ most
+      cases: auto ? [{ stops: 10_000, zoom: 12 }, { stops: 10_000, zoom: 14 }, { stops: 50_000, zoom: 14 }] : [{ stops: 10_000, zoom: 12 }, { stops: 10_000, zoom: 14 }],
+      rounds: 5,
       stage,
-      onProgress: (msg) => (status.textContent = `Running: ${msg}…`)
+      onProgress: (msg) => {
+        status.textContent = `Running: ${msg}…`
+        console.log(`[split-bench] ${msg}`) // scripts/browser-bench-split.ts prints these
+      }
+    }).catch((e: unknown) => {
+      ;(window as any).__splitBench = { error: String(e) } // let scripts/browser-bench-split.ts stop
+      status.textContent = `Failed: ${String(e)}`
+      btn.disabled = false
+      throw e
     })
     status.textContent = "Done."
     results.replaceChildren(h("p", { class: "muted" }, `This browser, ${new Date().toLocaleTimeString()}.`), browserTable(rows))
@@ -241,8 +249,15 @@ export const splitPage = () => {
   }
 }
 
-/** The honest reading of the recorded numbers; kept next to the tables it describes. */
+/** The reading of the recorded numbers (bench-split.json, bench-tiles.json); kept next to the tables. */
 const reading = () => [
   h("h3", {}, "Reading the numbers"),
-  h("p", { class: "muted" }, "See the notes in README.md (Split section) for the full discussion.")
+  h("ul", {},
+    h("li", {}, h("strong", {}, "Clustering where tiles are made is the big win. "), "At 10k stops and z12, a raw tile averages 31 KB in the viewport against 0.8 KB with clusters, and initial load drops from about 190 ms to about 110 ms in every placement. In Node at 50k stops, a raw z10 tile is 340 KB and takes 20 ms of client-side derivation; a clustered one is 0.2 KB."),
+    h("li", {}, h("strong", {}, "Pre-styling saves bytes, and only a little time. "), "At z14 (no clusters, same features in every tier) pre-styled tiles are about 40% smaller than derived ones (19 KB vs 32 KB in the browser at 50k; 69 KB vs 112 KB per central tile in Node), because unread fields are dropped and baked values are short. Time to idle improves by 10–15% at 50k (170 vs 203 ms on the main thread, 184 vs 214 ms in the worker) and is within a frame at 10k."),
+    h("li", {}, h("strong", {}, "Where pre-styling loses: "), "the client style is slightly bigger (the theme-name tables: 2.9 KB vs 2.7 KB), and the client still evaluates 60 per-feature operators against 73, because zoom, state, status and the name→colour tables stay there. Baking does not make MapLibre's per-feature work disappear; it removes the derivation and the arithmetic."),
+    h("li", {}, h("strong", {}, "Placement barely shows in time to idle here. "), "The worker adds about 1–12 ms per tile (message and transfer) and the dev server 4–17 ms over loopback, but MapLibre's own tile parsing dominates, so load and jump times differ by about a frame. The main thread is fastest per tile because cutting is cheap (under 1 ms per tile for derived and pre-styled tiles), but raw tiles at low zoom cost 7–8 ms to cut and 20 ms to derive per tile at 50k: that is where the main thread would stutter."),
+    h("li", {}, h("strong", {}, "Versus the GeoJSON baseline: "), "the first load is 2–3× slower with GeoJSON (488 ms at 10k z12, 590 ms at 50k), because MapLibre parses and indexes the whole dataset before drawing. Our numbers exclude the index build (done once per dataset, up to 80 ms at 50k in Node). A theme switch costs 83–100 ms with GeoJSON and about 33 ms with tiles."),
+    h("li", {}, h("strong", {}, "Theme switches refetched no tiles "), "in any tiered run: baked values are theme names, so the tiles stay valid."),
+    h("li", {}, h("strong", {}, "Caveats: "), "software WebGL, frame-quantised times (17/33/50 ms), five jumps per row, one machine, and a local dev server with no network latency or compression. Treat differences under one frame as noise."))
 ]

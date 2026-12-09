@@ -1,9 +1,9 @@
 /**
  * Run the Split page's benchmark in headless Chromium (software WebGL) and save
- * it for the page: every placement and tier, 10k and 50k stops, z12 and z14.
+ * it for the page: every placement and tier at 10k stops (z12, z14) and 50k stops (z14).
  * The HTTP placement is served by the Vite dev server this script starts.
  *
- *   pnpm bench:split      # writes src/generated/bench-split.json
+ *   pnpm bench:split      # writes src/generated/bench-split.json (capped at 5 minutes)
  */
 import { writeFileSync } from "node:fs"
 import { chromium } from "playwright-core"
@@ -24,21 +24,19 @@ try {
   page.on("console", (m) => {
     if (m.type() === "error" && !m.location().url.endsWith("/favicon.ico")) errors.push(m.text())
   })
-  let last = ""
-  const progress = setInterval(async () => {
-    const s = await page.locator(".page:not([hidden]) .muted >> text=/^Running/").first().textContent().catch(() => null)
-    if (s && s !== last) console.log((last = s))
-  }, 2000)
+  page.on("console", (m) => {
+    if (m.text().startsWith("[split-bench]")) console.log(new Date().toISOString().slice(11, 19), m.text())
+  })
   await page.goto(`${server.resolvedUrls!.local[0]}?bench=split#split`)
-  await page.waitForFunction(() => (window as any).__splitBench, null, { timeout: 30 * 60_000, polling: 1000 })
-  clearInterval(progress)
+  await page.waitForFunction(() => (window as any).__splitBench, null, { timeout: 5 * 60_000, polling: 1000 }) // the whole run is capped at 5 minutes
   const result = await page.evaluate(() => (window as any).__splitBench)
+  if (result.error) throw new Error(`benchmark failed: ${result.error}`)
   writeFileSync(new URL("../src/generated/bench-split.json", import.meta.url), JSON.stringify(result, null, 2))
   console.table(result.rows.map((r: any) => ({
     n: r.stops, z: r.zoom, placement: r.placement, tier: r.tier,
     load: r.loadMs.toFixed(0), jump: r.panMedianMs.toFixed(0), p90: r.panP90Ms.toFixed(0),
     tileMs: r.tileMedianMs.toFixed(1), kB: (r.bytesPerTile / 1024).toFixed(1), client: r.clientMedianMs.toFixed(1),
-    theme: r.themeMs.toFixed(0), refetch: r.themeRefetches, tiles: r.tiles, aborted: r.aborted
+    theme: r.themeMs.toFixed(0), refetch: r.themeRefetches, tiles: r.tiles, aborted: r.aborted, error: r.error ?? ""
   })))
   if (errors.length) console.error("page errors:\n" + errors.join("\n"))
 } finally {
