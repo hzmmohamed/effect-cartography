@@ -10,9 +10,12 @@
     "bench:browser": "node scripts/browser-bench.ts",
     "bench:node": "node scripts/bench-node.ts",
     "gen:type-errors": "node scripts/type-errors.ts",
-    "smoke": "node scripts/smoke.ts && node scripts/smoke-split.ts && node scripts/smoke-targets.ts",
+    "smoke": "node scripts/smoke.ts && node scripts/smoke-split.ts && node scripts/smoke-targets.ts && node scripts/smoke-backends.ts",
     "bench:tiles": "node scripts/bench-tiles.ts",
-    "bench:split": "node scripts/browser-bench-split.ts"
+    "bench:split": "node scripts/browser-bench-split.ts",
+    "bench:backends": "node scripts/browser-bench-backends.ts",
+    "gen:backends": "node scripts/gen-backends.ts",
+    "gen:tilejson": "node scripts/gen-tilejson.ts"
   },
   "dependencies": {
     "@stagemap/maplibre-native": "workspace:*",

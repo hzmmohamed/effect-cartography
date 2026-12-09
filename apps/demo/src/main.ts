@@ -1,5 +1,6 @@
 import "maplibre-gl/dist/maplibre-gl.css"
 import "./styles.css"
+import { backendsPage } from "./pages/backends.ts"
 import { benchPage } from "./pages/bench.ts"
 import { comparePage } from "./pages/compare.ts"
 import { composePage } from "./pages/compose.ts"
@@ -14,6 +15,7 @@ const pages = {
   compose: { label: "Compose & evolve", make: composePage },
   types: { label: "Type safety", make: typesPage },
   split: { label: "Split", make: splitPage },
+  backends: { label: "Backends", make: backendsPage },
   validation: { label: "Validation", make: validationPage },
   targets: { label: "Targets", make: targetsPage },
   bench: { label: "Benchmarks", make: benchPage }
