@@ -38,7 +38,7 @@ import * as Recorder from "./Recorder.ts"
 import * as Runtime from "./Runtime.ts"
 import type { AnySource, PropertiesOf } from "./Source.ts"
 import type { StateKey } from "./State.ts"
-import { type Constructors, nameOf, type Status, type Value as StatusValue } from "./Status.ts"
+import { nameOf, type Status, type Value as StatusValue } from "./Status.ts"
 import * as Validation from "./Validation.ts"
 
 // ── the value ────────────────────────────────────────────────────────────────
@@ -214,11 +214,12 @@ export interface Library {
   data(ref: string): ReadonlyArray<Runtime.Feature<unknown>> | undefined
   style(ref: string): Compiled | undefined
   state(name: string): StateKey<string, unknown> | undefined
-  status(name: string): (Status<string> & Constructors<string>) | undefined
+  /** A `Status.define` result: its constants are looked up by tag. */
+  status(name: string): Status<string> | undefined
   addData(ref: string, features: ReadonlyArray<Runtime.Feature<unknown>>): void
   addStyle(ref: string, compiled: Compiled): void
   addState(key: StateKey<string, any>): void
-  addStatus(status: Status<string> & Constructors<string>): void
+  addStatus(status: Status<string>): void
 }
 
 export interface LibraryInit {
@@ -226,7 +227,7 @@ export interface LibraryInit {
   /** A ref → compiled map, or a function (e.g. compile on demand for one target). */
   readonly styles?: Readonly<Record<string, Compiled>> | ((ref: string) => Compiled | undefined)
   readonly states?: ReadonlyArray<StateKey<string, any>>
-  readonly statuses?: ReadonlyArray<Status<string> & Constructors<string>>
+  readonly statuses?: ReadonlyArray<Status<string>>
 }
 
 export const library = (init: LibraryInit = {}): Library => {

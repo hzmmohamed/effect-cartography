@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { setTimeout as sleep } from "node:timers/promises"
 import * as v8 from "node:v8"
 import * as vm from "node:vm"
