@@ -16,7 +16,7 @@
  */
 import { toGeoArrow, toGeoJSON } from "@cogp/reader"
 import { Gpu } from "@stagemap/style"
-import { CogpGpu } from "@stagemap/tiles"
+import { CogpGpu } from "@stagemap/tiles/cogp"
 import { tableFromIPC } from "apache-arrow"
 import { mkdirSync, writeFileSync } from "node:fs"
 import { generate } from "../../apps/demo/src/data.ts"

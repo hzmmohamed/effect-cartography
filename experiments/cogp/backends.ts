@@ -12,7 +12,8 @@
  *
  *   node experiments/cogp/backends.ts      → experiments/cogp/out/backends.json
  */
-import { Cogp, CogpAccess, FlatGeobuf, PMTiles, type TileService } from "@stagemap/tiles"
+import { FlatGeobuf, PMTiles, type TileService } from "@stagemap/tiles"
+import { Cogp, CogpAccess } from "@stagemap/tiles/cogp"
 import * as Effect from "effect/Effect"
 import { mkdirSync, writeFileSync } from "node:fs"
 import { version } from "../../apps/demo/src/backends/assets.ts"

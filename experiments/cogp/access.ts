@@ -14,7 +14,8 @@
  */
 import { VectorTile } from "@mapbox/vector-tile"
 import { Expr, Layer, Style } from "@stagemap/style"
-import { Cogp, CogpAccess, Predicate, type TileService } from "@stagemap/tiles"
+import { type TileService } from "@stagemap/tiles"
+import { Cogp, CogpAccess, Predicate } from "@stagemap/tiles/cogp"
 import * as Effect from "effect/Effect"
 import { mkdirSync, writeFileSync } from "node:fs"
 import { PbfReader as Pbf } from "pbf"

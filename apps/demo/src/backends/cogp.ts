@@ -1,7 +1,9 @@
 // The Backends page's COGP option: where the files are, the style version their
-// baked columns belong to, and the backend wired to the style (the compiler picks
-// columns, filter and level of detail per tile). Files: scripts/gen-cogp.ts.
-import { Cogp, CogpAccess, type TileService } from "@stagemap/tiles"
+// baked columns belong to, and the options that wire the backend to the style (the
+// compiler picks columns, filter and level of detail per tile). The backend itself
+// is ./cogp-backend.ts, loaded on first use. Files: scripts/gen-cogp.ts.
+import type { TileService } from "@stagemap/tiles"
+import type { Cogp, CogpAccess } from "@stagemap/tiles/cogp"
 import { plans } from "../split/catalog.ts"
 import { clusters, onServer, style } from "../split/style.ts"
 import { version } from "./assets.ts"
@@ -34,18 +36,3 @@ export const accessOptions = (o: { readonly lod?: CogpAccess.Lod; readonly proje
   baked: { tag: cogpTag },
   ...o
 })
-
-/** A COGP file of raw fields and this style version's baked columns, read as the style asks. */
-export const cogp = (o: { readonly lod?: CogpAccess.Lod; readonly project?: boolean } = {}) =>
-  Cogp.make({
-    name: "COGP",
-    url: cogpUrl,
-    plans: CogpAccess.bakedPlans(plans, [clusters.spec]),
-    clusters: [clusters.spec],
-    version,
-    access: CogpAccess.fromStyle(accessOptions(o)),
-    onRead: (s) => {
-      reads.push(s)
-      if (reads.length > 5000) reads.splice(0, reads.length - 5000)
-    }
-  })

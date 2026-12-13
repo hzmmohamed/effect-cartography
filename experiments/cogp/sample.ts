@@ -11,7 +11,7 @@
  */
 import { CogpReader } from "@cogp/reader"
 import { Expr, Layer, Source, Style } from "@stagemap/style"
-import { Cogp, CogpAccess, CogpSchema } from "@stagemap/tiles"
+import { Cogp, CogpAccess, CogpSchema } from "@stagemap/tiles/cogp"
 import * as Effect from "effect/Effect"
 import { mkdirSync, writeFileSync } from "node:fs"
 import { kb, ms, viewportTiles } from "./lib.ts"
