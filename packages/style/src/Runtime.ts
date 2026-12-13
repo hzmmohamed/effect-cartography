@@ -43,6 +43,13 @@ export interface MapLike {
   getLayer?(id: string): unknown
   triggerRepaint?(): void
   once?(type: "styledata", listener: () => void): unknown
+  /**
+   * The gpu target only, optional: camera events, so data only labels read can
+   * wait until their zoom range (`AttachOptions.deferMaplibreData`). A map
+   * without them gets every source's data at once.
+   */
+  on?(type: "zoom", listener: () => void): unknown
+  off?(type: "zoom", listener: () => void): unknown
 }
 
 /** Minimal GeoJSON, so the package needs no @types/geojson. */
@@ -100,12 +107,44 @@ export interface Live {
 }
 
 /** The calls only the gpu target makes (custom layers). A map without WebGL (a Recorder, a native SDK) leaves them out. */
-export type GpuMethods = "addLayer" | "removeLayer" | "moveLayer" | "getLayer" | "triggerRepaint" | "once"
+export type GpuMethods = "addLayer" | "removeLayer" | "moveLayer" | "getLayer" | "triggerRepaint" | "once" | "on" | "off"
+
+/** One hand-off of a source's data to MapLibre (`source.setData`), in ms of main thread. */
+export interface Handoff {
+  readonly source: string
+  readonly features: number
+  /** The camera zoom when it happened. */
+  readonly zoom: number
+  /** Whether it waited for the camera to enter the source's MapLibre zoom range. */
+  readonly deferred: boolean
+  /**
+   * Building the reduced GeoJSON, `setData`, and the microtasks right after it,
+   * where MapLibre serialises the data and posts it to its worker. Filled in
+   * a few microtasks after the call; read it from a later task.
+   */
+  readonly ms: number
+}
 
 export interface GpuLive {
   /** In draw order, bottom first. */
   layers(): ReadonlyArray<Host.LayerView>
   readonly stats: Host.Stats
+  /** Resolves once no column build is in flight (worker builds land and are uploaded first). */
+  settled(): Promise<void>
+  /** MapLibre's side of the data: the last hand-off per source, and the sources waiting for their zoom range. */
+  readonly maplibre: { readonly handoffs: ReadonlyArray<Handoff>; readonly waiting: ReadonlyArray<string> }
+}
+
+export interface AttachOptions {
+  /** The gpu target: build columns in this worker (`Gpu.Worker.client`). */
+  readonly columns?: Host.Options["columns"]
+  readonly workerMinFeatures?: number | undefined
+  /**
+   * The gpu target: hand a source's data to MapLibre only when the camera is
+   * in the zoom range of a MapLibre layer that reads it (`compiled.gpu.maplibreZoom`);
+   * until then it stays on the host. Default `true` when the map has `on`.
+   */
+  readonly deferMaplibreData?: boolean | undefined
 }
 
 const hostMap = (map: MapLike): Host.HostMap => {
@@ -152,7 +191,7 @@ export const propertyDiff = (
     : undefined
 }
 
-export const attach = (map: MapLike, initial: Compiled): Live => {
+export const attach = (map: MapLike, initial: Compiled, options: AttachOptions = {}): Live => {
   let compiled = initial
   const state: Record<string, unknown> = {
     ...Object.fromEntries([...initial.states].map(([k, v]) => [k, v.initial])),
@@ -182,17 +221,55 @@ export const attach = (map: MapLike, initial: Compiled): Live => {
   const data = new Map<string, ReadonlyArray<Feature<unknown>>>() // last rows per source, for a host created by a later restyle
   const gpuHost = (c: Compiled) => {
     if (host || !c.gpu?.layers.length) return
-    host = Host.make(hostMap(map), c.gpu.layers, c.palette, state)
+    host = Host.make(hostMap(map), c.gpu.layers, c.palette, state, { columns: options.columns, workerMinFeatures: options.workerMinFeatures })
     for (const [source, rows] of data) host.setData(source, rows)
   }
   gpuHost(initial)
   /** On the gpu target MapLibre only knows the sources its own layers draw. */
   const inSpec = (source: string) => !compiled.gpu || source in compiled.spec.sources
 
+  // ── MapLibre's copy of the data, handed over when one of its layers can draw it ──
+  const handoffs = new Map<string, { -readonly [K in keyof Handoff]: Handoff[K] }>()
+  const waiting = new Map<string, { readonly source: Source<string, any>; readonly features: ReadonlyArray<Feature<unknown>> }>()
+  /** Whether a MapLibre layer reading the source can draw at the current zoom. Always, off the gpu target. */
+  const drawnNow = (source: string) => {
+    const range = compiled.gpu?.maplibreZoom?.[source]
+    if (!range || options.deferMaplibreData === false || typeof map.on !== "function") return true
+    const z = map.getZoom()
+    return z >= range[0] && z < range[1]
+  }
+  let listening = false
+  const onZoom = () => {
+    for (const [id, w] of waiting) {
+      if (!inSpec(id)) waiting.delete(id)
+      else if (drawnNow(id)) {
+        waiting.delete(id)
+        handOff(w.source, w.features, true)
+      }
+    }
+    if (!waiting.size && listening) {
+      map.off?.("zoom", onZoom)
+      listening = false
+    }
+  }
+
   const setDataUnchecked = (source: Source<string, any>, features: ReadonlyArray<Feature<unknown>>) => {
     data.set(source.id, features)
     host?.setData(source.id, features)
+    waiting.delete(source.id)
     if (!inSpec(source.id)) return
+    if (!drawnNow(source.id)) {
+      if (!map.getSource(source.id)) throw new Error(`source "${source.id}" is not in the map's style`)
+      waiting.set(source.id, { source, features })
+      if (!listening) map.on!("zoom", onZoom)
+      listening = true
+      return
+    }
+    handOff(source, features, false)
+  }
+
+  const handOff = (source: Source<string, any>, features: ReadonlyArray<Feature<unknown>>, deferred: boolean) => {
+    const t0 = performance.now()
     const derivations = compiled.sources.get(source.id)?.derivations ?? []
     // fields only gpu layers read never reach MapLibre's worker
     const only = compiled.gpu?.maplibreFields
@@ -215,6 +292,13 @@ export const attach = (map: MapLike, initial: Compiled): Live => {
     const target = map.getSource(source.id) as { setData(data: FeatureCollection): void } | undefined
     if (!target) throw new Error(`source "${source.id}" is not in the map's style`)
     target.setData(fc)
+    if (!compiled.gpu) return
+    const record = { source: source.id, features: features.length, zoom: map.getZoom(), deferred, ms: performance.now() - t0 }
+    handoffs.set(source.id, record)
+    // MapLibre serialises the data a couple of `await`s into its setData: count those microtasks too
+    let ticks = 0
+    const tick = (): unknown => (++ticks < 8 ? Promise.resolve().then(tick) : (record.ms = performance.now() - t0))
+    void Promise.resolve().then(tick)
   }
 
   return {
@@ -293,9 +377,17 @@ export const attach = (map: MapLike, initial: Compiled): Live => {
       // gpu layers: uniforms, and a program or upload only when the shaders or attributes changed
       if (host) host.restyle(next.gpu?.layers ?? [], next.palette)
       else gpuHost(next)
+      // the zoom ranges may have changed: hand over what is now drawn
+      if (waiting.size) onZoom()
     },
     get gpu() {
-      return host && { layers: () => host!.layers(), stats: host.stats }
+      const h = host
+      return h && {
+        layers: () => h.layers(),
+        stats: h.stats,
+        settled: () => h.settled(),
+        maplibre: { handoffs: [...handoffs.values()], waiting: [...waiting.keys()] }
+      }
     },
     isVisible(layerId, properties) {
       const cond = compiled.visibility.get(layerId)

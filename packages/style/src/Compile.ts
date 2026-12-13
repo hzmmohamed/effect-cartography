@@ -845,7 +845,7 @@ const compileGpu = (style: Style<string>, palette: Palette, options: Options, ta
     states,
     visibility,
     sources,
-    gpu: { ...plan, maplibreFields: base.report.fields },
+    gpu: { ...plan, maplibreFields: base.report.fields, maplibreZoom: Gpu.zoomRanges(base.spec.layers) },
     report: {
       layers: layerReports,
       state: [...stateUse.values()],
