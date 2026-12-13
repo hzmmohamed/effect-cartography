@@ -127,6 +127,8 @@ export const create = (container: HTMLElement, config: Config): Driver => {
     deferMaplibreData: config.defer !== false
   })
   const ready = new Promise<void>((resolve) => map.once("load", () => resolve()))
+  // the gpu layers don't survive a lost context (Host.ts): say so, so a benchmark knows its frames are empty
+  map.getCanvas().addEventListener("webglcontextlost", () => console.warn(`[gpu] WebGL context lost (${config.target}, ${config.n} stops)`))
 
   const service = Effect.runSync(
     Effect.gen(function*() {

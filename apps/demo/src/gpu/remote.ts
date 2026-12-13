@@ -8,7 +8,7 @@
 //
 //   ?quick                      5k stops only
 //   ?counts=50000,200000        stop counts (default)
-//   ?modes=maplibre,gpu-baseline,gpu,gpu-instanced
+//   ?modes=maplibre,gpu,gpu-instanced,gpu-baseline
 //                               gpu-baseline: the gpu target with columns on the main thread and the
 //                               stops handed to MapLibre at once (the load path before the worker and
 //                               the deferral); load only
@@ -21,9 +21,10 @@ const q = new URLSearchParams(location.search)
 const counts = q.has("quick") ? [5_000] : (q.get("counts") ?? "50000,200000").split(",").map(Number)
 const allModes: ReadonlyArray<{ readonly id: string; readonly query: string; readonly loadOnly?: boolean }> = [
   { id: "maplibre", query: "target=maplibre" },
-  { id: "gpu-baseline", query: "target=gpu&instanced=off&worker=off&defer=off", loadOnly: true },
   { id: "gpu", query: "target=gpu&instanced=off" },
-  { id: "gpu-instanced", query: "target=gpu&instanced=on" }
+  { id: "gpu-instanced", query: "target=gpu&instanced=on" },
+  // last: a third 200k page before gpu's scenarios made their timings erratic in headless runs (1 s outliers)
+  { id: "gpu-baseline", query: "target=gpu&instanced=off&worker=off&defer=off", loadOnly: true }
 ]
 const wanted = (q.get("modes") ?? allModes.map((m) => m.id).join(",")).split(",")
 const modes = allModes.filter((m) => wanted.includes(m.id))
@@ -130,6 +131,10 @@ const run = async () => {
         try {
           const r = await within(`${key} ${name}`, 120_000, scenario(gpu.driver))
           push(name, name === "pan" ? "frame gap" : "to idle", r.samples, r.timings)
+          // still drawing? an empty frame is fast and would make these timings mean nothing
+          const after = await within("drawn", 15_000, gpu.driver.drawn()).catch(() => -1)
+          rows[rows.length - 1] = { ...rows[rows.length - 1], drawnAfter: after }
+          if (after === 0) console.warn(`[gpu-remote] ${key} drew nothing after ${name}`)
         } catch (e) {
           push(name, "to idle", [], [], String(e))
         }

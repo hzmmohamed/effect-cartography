@@ -156,3 +156,5 @@ try {
   await browser.close()
   await server.close()
 }
+// Something Vite leaves behind keeps Node alive for minutes after close(): end here.
+process.exit(process.exitCode ?? 0)

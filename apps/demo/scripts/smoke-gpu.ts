@@ -7,7 +7,11 @@
  * 3. hover and click pick the stop under the pointer; a route filter hides
  *    stops from picking; a theme switch rebuilds no program; instancing does;
  * 4. the picture matches MapLibre's rendering of the same style: the share of
- *    drawn pixels that differ by more than 32/255 must stay under 3%.
+ *    drawn pixels that differ by more than 32/255 must stay under 3%;
+ * 5. the load path: the stops' columns were built in the column worker (it
+ *    loads, and resolves `stops.load` by name), and MapLibre gets the stops
+ *    only once the camera reaches the labels' minzoom (14), with only the
+ *    fields the labels read.
  *
  *   pnpm smoke   (or: node scripts/smoke-gpu.ts)
  *
@@ -120,6 +124,29 @@ try {
   say("instanced:", JSON.stringify(afterInst.instanced), "programs:", JSON.stringify(afterInst.programs), "drawn:", drawnInst)
   if (Object.values(afterInst.instanced).some((x) => !x)) errors.push("instancing on did not switch the layers to instanced")
   if (drawnInst < 1000) errors.push(`instanced layers drew ${drawnInst} pixels`)
+  // ── 5: columns from the worker; the labels' data waits for z14 ──
+  const before = await page.evaluate(() => {
+    const d = window.__gpu!.driver
+    return { where: d.breakdown()!.where, waiting: d.breakdown()!.waiting, inMaplibre: d.map.querySourceFeatures("stops").length }
+  })
+  say("columns:", before.where.join("; "), "· waiting for MapLibre:", before.waiting.join(", ") || "nothing", "· stops in MapLibre at z12:", before.inMaplibre)
+  if (!before.where.some((w) => w.startsWith("stop-dots: worker"))) errors.push(`stop-dots' columns were not built in the worker: ${before.where.join("; ")}`)
+  if (before.inMaplibre !== 0 || !before.waiting.includes("stops")) errors.push("MapLibre got the stops below the labels' minzoom")
+  const zoomed = await within("zoom to 14.5", 60_000, page.evaluate(async () => {
+    const d = window.__gpu!.driver
+    await new Promise((resolve) => {
+      d.map.once("idle", resolve)
+      d.map.jumpTo({ zoom: 14.5 })
+    })
+    const fs = d.map.querySourceFeatures("stops")
+    const read = ["id", ...(d.compiled().gpu?.maplibreFields?.["stops"] ?? [])].sort()
+    return { handoffMs: d.breakdown()!.handoffMs, inMaplibre: fs.length, fields: fs[0] ? Object.keys(fs[0].properties).sort() : [], read }
+  }))
+  say("at z14.5: hand-off", zoomed.handoffMs?.toFixed(1), "ms · stops in MapLibre:", zoomed.inMaplibre, "· fields:", zoomed.fields.join(", "))
+  if (zoomed.handoffMs === undefined || zoomed.inMaplibre === 0) errors.push("MapLibre did not get the stops at z14.5")
+  if (zoomed.fields.join(",") !== zoomed.read.join(",")) errors.push(`MapLibre got ${zoomed.fields.join(", ")}; the labels read ${zoomed.read.join(", ")}`)
+  await page.evaluate(() => window.__gpu!.driver.map.jumpTo({ zoom: 12 }))
+
   const log = await page.locator(".gpu-log li").allTextContents()
   say("log:", log.join(" | "))
   await page.screenshot({ path: `${shots}smoke-gpu.png` })

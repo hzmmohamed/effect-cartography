@@ -2,7 +2,7 @@
  * The GPU tab's benchmark in headless Chromium, through the same remote runner
  * page a real GPU runs (gpu-remote.html), so this also checks the runner.
  *
- *   pnpm bench:gpu            # 50k and 200k stops: maplibre, gpu-baseline (load only), gpu → src/generated/bench-gpu.json
+ *   pnpm bench:gpu            # 50k and 200k stops: maplibre, gpu, gpu-baseline (load only) → src/generated/bench-gpu.json
  *   pnpm bench:gpu --quick    # 5k stops, every mode including instanced; not written
  *
  * SwiftShader caveats: software WebGL, so frame pacing and GPU time are not
@@ -39,7 +39,7 @@ try {
     if (m.text().startsWith("[gpu-remote]")) console.log(stamp(), m.text().slice(13))
     else if (m.type() === "error" && !m.location().url.endsWith("/favicon.ico")) errors.push(m.text())
   })
-  const query = quick ? "quick&auto" : "counts=50000,200000&modes=maplibre,gpu-baseline,gpu&auto"
+  const query = quick ? "quick&auto" : "counts=50000,200000&modes=maplibre,gpu,gpu-baseline&auto"
   await page.goto(`${server.resolvedUrls!.local[0]}gpu-remote.html?${query}`)
   const data = await Promise.race([
     results,
@@ -47,7 +47,7 @@ try {
   ])
   console.table(data.rows.map((r: any) => ({
     stops: r.stops, mode: r.mode, scenario: r.scenario, median: r.medianMs?.toFixed(1), max: r.maxMs?.toFixed(1), n: r.samples,
-    long: r.longTasks, longest: r.longestTaskMs?.toFixed(0), error: r.error ?? ""
+    long: r.longTasks, longest: r.longestTaskMs?.toFixed(0), drawn: r.drawnAfter ?? r.drawnPixels ?? "", error: r.error ?? ""
   })))
   const loads = data.rows.filter((r: any) => r.breakdown)
   if (loads.length) {
@@ -74,3 +74,5 @@ try {
   await browser.close()
   await server.close()
 }
+// Something Vite leaves behind keeps Node alive for minutes after close(): end here.
+process.exit(process.exitCode ?? 0)
