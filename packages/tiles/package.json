@@ -4,13 +4,15 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./cogp": "./src/cogp.ts"
   },
   "scripts": {
     "check": "tsc -p tsconfig.json && tsc -p type-tests",
     "test": "vitest run"
   },
   "dependencies": {
+    "@cogp/reader": "2.1.4",
     "@mapbox/vector-tile": "3.0.0",
     "@maplibre/geojson-vt": "7.0.1",
     "@maplibre/vt-pbf": "4.3.3",

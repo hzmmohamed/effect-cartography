@@ -2,7 +2,8 @@ import { Xyz } from "@stagemap/tiles"
 import * as Effect from "effect/Effect"
 import assetsSrc from "../backends/assets.ts?raw"
 import { type Manifest, manifestUrl, tilejsonUrl, version } from "../backends/assets.ts"
-import { run, type Row } from "../backends/bench.ts"
+import { load, prepare, run, type Row, warmUp } from "../backends/bench.ts"
+import { reads as cogpReads } from "../backends/cogp.ts"
 import benchSrc from "../backends/bench.ts?raw"
 import { type BackendMap, clearCache, createBackendMap, networkBytes, use } from "../backends/controller.ts"
 import controllerSrc from "../backends/controller.ts?raw"
@@ -23,6 +24,7 @@ const saved = Object.values(import.meta.glob("../generated/bench-backends.json",
 const primaries: ReadonlyArray<readonly [Primary, string]> = ([
   ["pmtiles", "PMTiles: pre-styled, static file"],
   ["flatgeobuf", "FlatGeobuf: raw features, tiled in the page"],
+  ["cogp", "COGP: columnar GeoParquet, read as the style asks, tiled in the page"],
   ["xyz", "XYZ via TileJSON: someone else's server (raw)"],
   ["live", "Live tile server (/tiles)"]
 ] as const).filter(([p]) => import.meta.env.DEV || (p !== "xyz" && p !== "live")) // a static build has no servers
@@ -58,7 +60,7 @@ export const backendsPage = () => {
   const state = { primary: "pmtiles" as Primary, dataset: 10_000, cache: true, outage: false, theme: "light" as ThemeName }
   const mapEl = h("div", { class: "map map-tall" })
   const log = h("div", { class: "log" }, "—")
-  const out = { tier: h("dd"), tiles: h("dd"), servedBy: h("dd"), cache: h("dd"), fallback: h("dd"), net: h("dd"), latency: h("dd") }
+  const out = { tier: h("dd"), tiles: h("dd"), servedBy: h("dd"), cache: h("dd"), fallback: h("dd"), net: h("dd"), latency: h("dd"), cogp: h("dd") }
   let m: BackendMap | undefined
   let action: { name: string; t0: number } | undefined
 
@@ -83,6 +85,10 @@ export const backendsPage = () => {
     const net = networkBytes(action?.t0 ?? since)
     out.net.textContent = `${kb(net.bytes)} in ${net.requests} requests`
     out.latency.textContent = ok.length ? `${ms(median(ok.map((t) => t.ms)))} ms median` : "—"
+    // what the style asked the COGP file for, per tileset (the latest read of each)
+    const last = new Map(cogpReads.filter((r) => r.request.dataset === String(state.dataset)).map((r) => [r.request.source, r]))
+    out.cogp.textContent = m.config.primary !== "cogp" || !last.size ? "— (pick COGP)" : [...last.values()].map((r) =>
+      `${r.request.source} z${r.request.z}: level ${r.level + 1}/${r.levels}, ${r.columns.filter((c) => c !== "geometry").length} columns, ${r.rows} rows read`).join(" · ")
   }
 
   let since = 0
@@ -180,7 +186,7 @@ export const backendsPage = () => {
       cases: auto
         ? [{ stops: 10_000, zoom: 12 }, { stops: 10_000, zoom: 14 }, { stops: 50_000, zoom: 12 }, { stops: 50_000, zoom: 14 }]
         : [{ stops: 10_000, zoom: 13 }],
-      primaries: ["pmtiles", "flatgeobuf", "xyz", "live"],
+      primaries: ["pmtiles", "flatgeobuf", "cogp", "xyz", "live"],
       stage,
       onProgress: (msg) => {
         status.textContent = `Running: ${msg}…`
@@ -214,7 +220,8 @@ export const backendsPage = () => {
         h("dt", {}, "Cache"), out.cache,
         h("dt", {}, "Fallback and retries"), out.fallback,
         h("dt", {}, "Network (Resource Timing)"), out.net,
-        h("dt", {}, "Tile latency (request → MapLibre)"), out.latency)),
+        h("dt", {}, "Tile latency (request → MapLibre)"), out.latency,
+        h("dt", {}, "COGP: what the style read"), out.cogp)),
     h("h3", {}, "The code"),
     files([
       { name: "backends/pipeline.ts", src: pipelineSrc, note: `${sloc(pipelineSrc)} loc` },
@@ -247,7 +254,10 @@ export const backendsPage = () => {
     root,
     mount: () => {
       void showSchema()
-      if (new URLSearchParams(location.search).get("bench") === "backends") void go(true)
+      const bench = new URLSearchParams(location.search).get("bench")
+      // scripts/browser-bench-cogp.ts drives single loads, reading main-thread time over CDP between them
+      if (bench === "rows") (window as any).__benchRows = { warmUp: () => warmUp(stage), prepare, load: (p: Primary, s: number, z: number, ph: "cold" | "warm") => load(stage, p, s, z, ph) }
+      if (bench === "backends") void go(true)
       else rebuild()
     }
   }

@@ -15,7 +15,8 @@ MapLibre style JSON.
 packages/style   @stagemap/style: the library (Expr, Source, Layer, Style, Theme, Compile, Evaluate, Runtime, Split, Derivation,
                  Tape, Budget, ZoomError)
 packages/tiles   @stagemap/tiles: TileService (main thread / Web Worker / HTTP), tiler, clusters, MapLibre bridge,
-                 backends (PMTiles, TileJSON/XYZ, FlatGeobuf) with cache, retry, fallback, de-duplication
+                 backends (PMTiles, TileJSON/XYZ, FlatGeobuf; COGP in @stagemap/tiles/cogp) with cache, retry,
+                 fallback, de-duplication
 packages/maplibre-native  @stagemap/maplibre-native: Runtime.MapLike over maplibre-react-native 11 (types only, not run)
 packages/pick    @stagemap/pick: PickService ("what is under the pointer"): MapLibre, pick tiles in a worker, server index
 apps/demo        Vite site: side-by-side comparison, composition, type safety, benchmarks
@@ -42,6 +43,7 @@ pnpm bench:backends   # Backends page: each backend cold vs warm cache (headless
 pnpm bench:gpu        # GPU tab through its remote runner (headless Chromium, ≤ 5 min) → bench-gpu.json; --quick: 5k, all modes
 pnpm --filter demo serve:gpu-remote   # serve the GPU runner to another machine (port 5174) → bench-gpu-remote.json
 pnpm --filter demo gen:backends   # bake public/backends/ (also run by Vite on start when stale)
+pnpm --filter demo gen:cogp       # COGP files in public/backends/ (downloads the cogp CLI once; docs/cogp.md)
 pnpm --filter demo gen:tilejson   # TileJSON → typed Sources: src/backends/generated/remote-sources.ts
 pnpm bench:pick-tiles # pick tile bytes and make time (Node) → bench-pick-tiles.json
 pnpm bench:pick       # Pick page: main-thread cost, latency, agreement (headless Chromium, ≤ 5 min) → bench-pick.json
@@ -307,6 +309,17 @@ Backend.getTile(xyz, { ...at, tier: "prestyled" })   // type error: a remote ser
   ~200 bytes; tiles don't share reads). The index reads are cheap.
 - **Raw XYZ tiles are big and the cache doesn't make them fast**: 2.6 MB at 50k z12,
   and 328 ms warm, because raw tiles are derived on the main thread after the cache.
+
+**COGP** (Cloud-Optimized GeoParquet, `@stagemap/tiles/cogp`) is a sixth backend,
+spiked in `docs/cogp.md`. The style decides what each tile reads: columns per
+zoom, filters lowered to Parquet statistics, the level of detail, and baked
+columns per style version.
+
+- Cold, it sends 1.1–5.4× fewer bytes than FlatGeobuf, but 6–60× more than
+  PMTiles.
+- Projection saves 72% on a wide file.
+- Filter pushdown skips nothing on COGP's spatially sorted layout.
+- Thinned levels undercount clusters 12×, so thinning is opt-in per layer.
 
 ## Pick: what is under the pointer
 

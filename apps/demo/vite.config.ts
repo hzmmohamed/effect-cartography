@@ -37,6 +37,12 @@ const backends = () => ({
   name: "stagemap-backends",
   buildStart() {
     execFileSync(process.execPath, ["scripts/gen-backends.ts", "--if-stale"], { cwd: fileURLToPath(new URL(".", import.meta.url)), stdio: "inherit" })
+    // COGP files need the cogp CLI (downloaded on first use): without it the COGP option falls back to the live server
+    try {
+      execFileSync(process.execPath, ["scripts/gen-cogp.ts", "--if-stale"], { cwd: fileURLToPath(new URL(".", import.meta.url)), stdio: "inherit" })
+    } catch (e) {
+      console.warn(`[gen-cogp] skipped: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`)
+    }
   },
   configureServer(server: ViteDevServer) {
     server.middlewares.use("/xyz", (req, res, next) => {

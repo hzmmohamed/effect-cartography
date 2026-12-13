@@ -28,7 +28,7 @@ import { type Catalog, type Tier, type Tile, TileError, type TileRequest, TileSe
 export type Encoding = "mvt" | "mlt" | "png" | "jpeg" | "webp" | "avif"
 
 /** Where tiles come from. `composite` is a backend built by a combinator (fallback). */
-export type Storage = "tiler" | "tile-server" | "pmtiles" | "xyz" | "flatgeobuf" | "composite"
+export type Storage = "tiler" | "tile-server" | "pmtiles" | "xyz" | "flatgeobuf" | "cogp" | "composite"
 
 /** How a tile was obtained: for readouts and tests, never part of a cache key. */
 export interface Provenance {
