@@ -1,6 +1,6 @@
 /**
  * Drive the Backends page in headless Chromium: every backend loads tiles and
- * says who made them; a theme switch refetches nothing; a simulated failure
+ * says who made them (COGP also says which columns and level the style read); a theme switch refetches nothing; a simulated failure
  * falls back to the live server; a second load comes from the Cache API; the
  * TileJSON Schema is shown. Fails on page errors or failed tiles.
  *
@@ -48,7 +48,7 @@ try {
   const backend = page.locator(".controls select >> nth=0")
   const current = (p: string) =>
     page.waitForFunction((p) => (window as any).__backends?.config.primary === p, p, { timeout: 30_000 })
-  const expectations: Record<string, string> = { pmtiles: "PMTiles", flatgeobuf: "FlatGeobuf", xyz: "XYZ (TileJSON)", live: "live tile server" }
+  const expectations: Record<string, string> = { pmtiles: "PMTiles", flatgeobuf: "FlatGeobuf", cogp: "COGP", xyz: "XYZ (TileJSON)", live: "live tile server" }
 
   for (const [p, name] of Object.entries(expectations)) {
     await backend.selectOption(p)
@@ -59,6 +59,12 @@ try {
     if (r.ok === 0) errors.push(`${p}: no tiles loaded`)
     if (r.failed.length) errors.push(`${p}: failed tiles: ${r.failed[0]}`)
     if (!r.servedBy.includes(name)) errors.push(`${p}: expected tiles made by ${name}, got ${r.servedBy.join(", ")}`)
+    if (p === "cogp") {
+      // the readout says what the style asked the file for
+      const read = await page.locator(".readouts dd >> nth=7").textContent()
+      console.log(`cogp    : ${read}`)
+      if (!read?.includes("columns") || !read.includes("level")) errors.push(`cogp readout: ${read}`)
+    }
   }
 
   // pre-styled archive: a theme switch changes the client style only
