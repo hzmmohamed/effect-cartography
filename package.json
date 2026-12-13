@@ -15,6 +15,7 @@
     "bench:tiles": "pnpm --filter demo bench:tiles",
     "bench:split": "pnpm --filter demo bench:split",
     "bench:backends": "pnpm --filter demo bench:backends",
+    "bench:gpu": "pnpm --filter demo bench:gpu",
     "deploy:pages": "scripts/deploy-pages.sh"
   }
 }

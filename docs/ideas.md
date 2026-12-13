@@ -418,10 +418,74 @@ stay in MapLibre.
   `gpu-remote.html` for a run on hardware; it checks that each mode drew pixels
   before trusting its timings.
 
-**Next.** Keep label data out of MapLibre until the labels' minzoom (or
-precompute placement, idea 2) to get the load gain back; build columns in a
-worker at 200k; fills (triangulation); per-feature stencil for translucent
+**Next.** ~~Keep label data out of MapLibre until the labels' minzoom; build
+columns in a worker at 200k~~ (done, next section); fills (triangulation); per-feature stencil for translucent
 lines.
+
+## Update: the gpu target's load path
+
+The 636 ms task was **not only MapLibre**. A CDP trace of the load
+(`apps/demo/scripts/profile-gpu-load.ts`, V8 sampling profiler, 200k stops)
+shows one task holding the whole synchronous `setData`: MapLibre's
+`GeoJSONSource._sendWorkerUpdate` → `Actor.sendAsync`, i.e. its own
+`serialize` walk over the GeoJSON plus `postMessage` (266 ms of a 462 ms task
+in that run), *and* the gpu side's column build and upload (165 ms), plus GC.
+MapLibre serialises a couple of `await`s into `setData`, so both land in the
+same task. Both are now out of the load:
+
+- **MapLibre's copy waits for its layers.** The compiler records, per MapLibre
+  source, the zoom range its layers draw in (`compiled.gpu.maplibreZoom`; the
+  stops: `[14, 24)`, the labels). `Runtime` keeps the data on the host below
+  it and hands MapLibre the reduced fields when a `zoom` event enters it.
+  Chosen over a viewport subset (re-sent on every pan, with label flicker) and
+  a vector-tile path for the labels (right long-term, much larger change).
+  The price: the hand-off now happens at the first zoom past z14, one task of
+  ~420 ms at 200k (trace), and MapLibre tiles the stops from scratch then
+  (z12→z14 to idle 3.6 s vs 1.8 s when the data was already there, on a busy
+  machine). A side effect: route filters and theme switches no longer make
+  MapLibre re-evaluate 200k stops for labels it doesn't draw.
+- **Columns in a worker.** Packing the features the plan reads (typed
+  columns; strings as one joined string) costs a few ms per field; posting the
+  feature objects would cost ~130 ms of structured clone at 200k (Node
+  `worker_threads`, measured), as much as building the columns. Packing and
+  assembling the reply (ids, the id → index map) run in ~8 ms slices. The
+  worker's output equals the main-thread build byte for byte (tests).
+  **Total main-thread time for columns barely moves** (85 → 78 ms at 200k):
+  closures moved to the worker, packing and the id index came in. What moves
+  is task length. A GeoArrow source (the COGP spike) arrives packed already,
+  which would remove most of what is left.
+
+Headless (`pnpm bench:gpu`, SwiftShader, one run, time to idle at z12,
+`fadeDuration: 0`, drawn pixels checked after every scenario;
+`gpu-baseline` is the gpu target with columns on the main thread and the
+stops handed to MapLibre at once, i.e. the path before this, load only). The
+machine was shared (load average 5–14), so read ±20%; four full runs gave
+200k gpu loads of 254–319 ms and baselines of 1,165–1,367 ms:
+
+| | MapLibre 50k | gpu-baseline 50k | gpu 50k | MapLibre 200k | gpu-baseline 200k | gpu 200k |
+|---|---|---|---|---|---|---|
+| load to idle | 851 ms | 312 ms | 93 ms | 3,365 ms | 1,226 ms | 271 ms |
+| longest main-thread task | 115 ms | 186 ms | < 50 ms | 726 ms | 703 ms | < 50 ms (40–55 in traces: the WebGL upload) |
+| columns, main thread | | 39 ms | 33 ms (sliced) | | 85 ms | 78 ms (sliced) |
+| columns, worker | | | 43 ms | | | 150 ms |
+| WebGL upload | | 11 ms | 9 ms | | 38 ms | 37 ms |
+| MapLibre hand-off | | 136 ms | at z14 | | 580 ms | at z14 (~420 ms task) |
+| route filter | 351 ms | | 56 ms | 1,187 ms | | 93 ms |
+| theme switch | 338 ms | | 40 ms | 1,191 ms | | 119 ms |
+| select / hover (median) | 21 / 21 ms | | 22 / 21 ms | 57 / 57 ms | | 16 / 16 ms |
+| pan, frame gap | 16.7 ms | | 16.7 ms | 50 ms | | 16.7 ms |
+
+At 200k, select, hover and pan went from ~60 ms (the previous gpu numbers
+above) to one frame: those 50 ms frames were MapLibre keeping the hidden
+labels' 200k stops (feature-state updates, stops tiles cut on every pan), not
+SwiftShader drawing circles, as the earlier update guessed. In two of four
+full runs the 200k gpu hover or pan had a single ~1 s outlier, late in the
+run (after three 200k pages), never in isolated runs; not explained.
+
+What's left in the 200k load's longest task is the WebGL upload: on software
+renderers the non-instanced path expands four vertices per feature on the main
+thread (`Renderer.perVertex`, ~15–19 ms of it). That expansion could move to
+the worker; on hardware (instanced) it doesn't run.
 
 ## Recommendation
 

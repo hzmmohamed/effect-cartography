@@ -7,9 +7,17 @@
  * |--------------------|-------------------------------------------------------------------|
  * | `setState`         | one float uniform per layer that reads the key                     |
  * | `setStatus`        | one texel                                                         |
- * | `setDataUnchecked` | columns built once (`Columns.build`), one upload                    |
+ * | `setDataUnchecked` | columns built once (`Columns.build`, in a worker when given one),  |
+ * |                    | one upload                                                        |
  * | `restyle`          | uniforms; a program rebuild only if the shader text changed;      |
  * |                    | a re-upload only if the attributes changed                         |
+ *
+ * With a column worker (`Worker.client`), a build is packed on the main
+ * thread, built in the worker, and uploaded when it comes back; until then
+ * the layer keeps drawing its previous columns. A build that a newer
+ * `setData` or `restyle` replaced is dropped when it arrives. A layer whose
+ * expressions can't cross (a `Source.derive` closure), a small source, or a
+ * worker that fails, builds on the main thread instead, and `stats` says why.
  *
  * Mercator only. On a globe the layers draw nothing and warn once.
  * A lost WebGL context is not handled: the layers stay blank until reloaded.
@@ -23,6 +31,7 @@ import type { RGBA } from "./Ir.ts"
 import type { Lowered } from "./Lower.ts"
 import * as Mirror from "./Mirror.ts"
 import * as Renderer from "./Renderer.ts"
+import * as Worker from "./Worker.ts"
 
 export interface LayerPlan extends Lowered {
   /** The MapLibre layer this one is drawn below; `undefined`: on top. */
@@ -74,9 +83,27 @@ export interface LayerView {
   extent(primitive: number, zoom: number): number | undefined
 }
 
+/** The last column build and upload of one layer, in ms. */
+export interface Upload {
+  readonly layer: string
+  readonly features: number
+  /** Where the per-feature work ran. */
+  readonly where: "main" | "worker"
+  /** Main-thread time for the columns: the whole build, or (worker) packing plus assembling the reply. */
+  readonly buildMs: number
+  /** Handing the columns to WebGL (main thread). */
+  readonly uploadMs: number
+  /** Worker builds: packing and posting, the build in the worker, ids and index on return. */
+  readonly packMs?: number
+  readonly workerMs?: number
+  readonly assembleMs?: number
+  /** Main-thread builds with a worker configured: why this one stayed. */
+  readonly reason?: string
+}
+
 export interface Stats {
-  /** Last upload per layer: building columns (features → typed arrays) and handing them to WebGL, in ms. */
-  readonly uploads: ReadonlyArray<{ readonly layer: string; readonly features: number; readonly buildMs: number; readonly uploadMs: number }>
+  /** Last upload per layer. */
+  readonly uploads: ReadonlyArray<Upload>
   /** Program builds so far, per layer: a restyle that keeps the shader text adds none. */
   readonly programs: Readonly<Record<string, number>>
   /** Whether each layer draws instanced, once it has a context. */
@@ -90,6 +117,17 @@ export interface Host {
   restyle(layers: ReadonlyArray<LayerPlan>, palette: Palette): void
   layers(): ReadonlyArray<LayerView>
   readonly stats: Stats
+  /** Resolves once no column build is in flight (worker builds land and are uploaded first). */
+  settled(): Promise<void>
+  /** Column builds in flight in the worker. */
+  readonly building: number
+}
+
+export interface Options {
+  /** Build columns in this worker (`Worker.client`). Without it every build runs on the main thread. */
+  readonly columns?: Worker.Client | undefined
+  /** Sources smaller than this build on the main thread: a round trip costs more than the build. Default 2,000. */
+  readonly workerMinFeatures?: number | undefined
 }
 
 interface Slot {
@@ -104,6 +142,8 @@ interface Slot {
   renderer: Renderer.Renderer | undefined
   dirty: boolean
   version: number
+  /** Bumped by every build: a worker reply for an older one is dropped. */
+  build: number
   readonly custom: CustomLayer
 }
 
@@ -128,7 +168,8 @@ export const make = (
   map: HostMap,
   initial: ReadonlyArray<LayerPlan>,
   palette: Palette,
-  initialState: Readonly<Record<string, unknown>>
+  initialState: Readonly<Record<string, unknown>>,
+  options: Options = {}
 ): Host => {
   const state: Record<string, unknown> = { ...initialState }
   const rowsBySource = new Map<string, ReadonlyArray<Columns.Row>>()
@@ -136,7 +177,9 @@ export const make = (
   const slots = new Map<string, Slot>()
   let order: ReadonlyArray<LayerPlan> = initial
   let currentPalette = palette
-  const uploads = new Map<string, Stats["uploads"][number]>()
+  const uploads = new Map<string, Upload>()
+  const inFlight = new Set<Promise<void>>()
+  const minFeatures = options.workerMinFeatures ?? 2_000
   const programs: Record<string, number> = {}
   const instanced: Record<string, boolean> = {}
   let warned = false
@@ -169,13 +212,61 @@ export const make = (
       })
     }
   }
-  const build = (slot: Slot) => {
+  const buildHere = (slot: Slot, reason?: string) => {
     const t0 = performance.now()
     slot.columns = Columns.build(slot.plan, slot.dict, slot.rows)
     fillStatus(slot)
     slot.dirty = true
     slot.version++
-    uploads.set(slot.plan.id, { layer: slot.plan.id, features: slot.columns.features, buildMs: performance.now() - t0, uploadMs: 0 })
+    uploads.set(slot.plan.id, {
+      layer: slot.plan.id,
+      features: slot.columns.features,
+      where: "main",
+      buildMs: performance.now() - t0,
+      uploadMs: 0,
+      ...(reason ? { reason } : {})
+    })
+  }
+  /** Columns for the slot's rows: in the worker when there is one and the plan can go; else here, now. */
+  const build = (slot: Slot) => {
+    const ticket = ++slot.build
+    const worker = options.columns
+    if (!worker) return buildHere(slot)
+    if (slot.rows.length < minFeatures) return buildHere(slot, `under ${minFeatures.toLocaleString()} features`)
+    const wire = Worker.toWire(slot.plan)
+    if ("reason" in wire) return buildHere(slot, wire.reason)
+    const id = slot.plan.id
+    const job: Promise<void> = worker.build(wire.plan, slot.dict, slot.rows).then(
+      (built) => {
+        if (slot.build !== ticket || slots.get(id) !== slot) return // replaced meanwhile
+        slot.columns = built.columns
+        slot.dict = built.dictionary
+        fillState(slot) // state strings re-encoded with the dictionary the attributes used
+        fillStatus(slot)
+        slot.dirty = true
+        slot.version++
+        const t = built.timing
+        uploads.set(id, {
+          layer: id,
+          features: built.columns.features,
+          where: "worker",
+          buildMs: t.packMs + t.assembleMs,
+          uploadMs: 0,
+          packMs: t.packMs,
+          workerMs: t.workerMs,
+          assembleMs: t.assembleMs
+        })
+        repaint() // uploaded by the next frame, a task of its own
+      },
+      (e) => {
+        if (slot.build !== ticket || slots.get(id) !== slot) return
+        console.warn(`stagemap: building ${id}'s columns on the main thread: ${String(e)}`)
+        buildHere(slot, String(e instanceof Error ? e.message : e))
+        upload(slot)
+        repaint()
+      }
+    ).finally(() => void inFlight.delete(job))
+    inFlight.add(job)
   }
 
   /** Create the program for the slot's current plan on its context (again, if the shader text changed). */
@@ -221,6 +312,7 @@ export const make = (
       renderer: undefined,
       dirty: false,
       version: 0,
+      build: 0,
       custom: {
         id: plan.id,
         type: "custom",
@@ -394,6 +486,12 @@ export const make = (
     layers: views,
     get stats() {
       return { uploads: [...uploads.values()], programs: { ...programs }, instanced: { ...instanced } }
+    },
+    get building() {
+      return inFlight.size
+    },
+    settled: async () => {
+      while (inFlight.size) await Promise.allSettled([...inFlight])
     }
   }
 }

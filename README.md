@@ -40,8 +40,9 @@ pnpm --filter demo test -u   # accept changed golden logs (apps/demo/test/golden
 pnpm bench:tiles      # tile maker per tier (Node) → apps/demo/src/generated/bench-tiles.json
 pnpm bench:split      # Split page placements × tiers (headless Chromium, ≤ 5 min) → bench-split.json
 pnpm bench:backends   # Backends page: each backend cold vs warm cache (headless Chromium) → bench-backends.json
-pnpm bench:gpu        # GPU tab through its remote runner (headless Chromium, ≤ 5 min) → bench-gpu.json; --quick: 5k, all modes
+pnpm bench:gpu        # GPU tab through its remote runner (headless Chromium, ≤ 5 min): maplibre, gpu-baseline (load only), gpu → bench-gpu.json; --quick: 5k, all modes
 pnpm --filter demo serve:gpu-remote   # serve the GPU runner to another machine (port 5174) → bench-gpu-remote.json
+node apps/demo/scripts/profile-gpu-load.ts --n 200000 --zoom 14   # CDP trace of the GPU tab's load (and the z14 hand-off): what each long task ran
 pnpm --filter demo gen:backends   # bake public/backends/ (also run by Vite on start when stale)
 pnpm --filter demo gen:cogp       # COGP files in public/backends/ (downloads the cogp CLI once; docs/cogp.md)
 pnpm --filter demo gen:tilejson   # TileJSON → typed Sources: src/backends/generated/remote-sources.ts
@@ -388,6 +389,18 @@ subtree is bound at the rate its dependency tier changes:
   `setDataUnchecked`/`load` → one column build and upload (MapLibre only gets
   the fields its own layers read), `restyle` → uniforms, a program rebuild only
   when the shader text changes, a re-upload only when the attributes change.
+- **Load path.** MapLibre gets a source's data only when one of *its* layers
+  can draw it: `compiled.gpu.maplibreZoom` is each MapLibre source's zoom
+  range, and below it the data stays on the host (the demo's stops reach
+  MapLibre at z14, for the labels; a load at z12 never serialises them).
+  `Runtime.attach(map, compiled, { columns: Gpu.Worker.client(worker) })`
+  builds the columns in a Web Worker: features are packed to typed arrays in
+  ~8 ms slices, the worker runs the same column build, and the arrays come
+  back transferred. Named derivations (`Derivation.named`) cross by name; a
+  `Source.derive` closure keeps that layer on the main thread, and
+  `live.gpu.stats.uploads` says why. At 200k stops (headless): 1,226 → 271 ms
+  to idle, longest main-thread task 703 → under 50 ms. The cost moves to the
+  first zoom into the labels' range: one ~420 ms hand-off task there.
 - **Picking:** `@stagemap/pick`'s `Gpu.layer` is a `PickService` over the
   uploaded columns (a flatbush index, then the layer's own shader logic in JS
   for the radius and `visibleWhen`).

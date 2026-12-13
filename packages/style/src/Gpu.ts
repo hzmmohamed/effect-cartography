@@ -45,7 +45,8 @@ export * as Ir from "./gpu/Ir.ts"
 export * as Lower from "./gpu/Lower.ts"
 export * as Mirror from "./gpu/Mirror.ts"
 export * as Renderer from "./gpu/Renderer.ts"
-export type { LayerPlan, LayerView, Stats } from "./gpu/Host.ts"
+export * as Worker from "./gpu/Worker.ts"
+export type { LayerPlan, LayerView, Stats, Upload } from "./gpu/Host.ts"
 export type { BindingRow, Rate } from "./gpu/Lower.ts"
 
 /** Where one layer of the style is drawn, and why. */
@@ -67,6 +68,30 @@ export interface Plan {
    * its worker parses and tiles less.
    */
   readonly maplibreFields?: Readonly<Record<string, ReadonlyArray<string>>>
+  /**
+   * Per source MapLibre draws: the zoom range `[min, max)` in which at least
+   * one of its MapLibre layers is drawn (the union of their `minzoom` /
+   * `maxzoom`). Outside it no MapLibre layer reads the data, so the runtime
+   * keeps the data on the host and hands it over when the camera enters the
+   * range (stops: labels from z14, so a load at z12 never serialises the
+   * stops for MapLibre's worker).
+   */
+  readonly maplibreZoom?: Readonly<Record<string, readonly [min: number, max: number]>>
+}
+
+/** `maplibreZoom` for a MapLibre spec: per source, the union of its layers' zoom ranges (MapLibre's defaults: 0 and 24). */
+export const zoomRanges = (
+  layers: ReadonlyArray<{ readonly source?: unknown; readonly minzoom?: number; readonly maxzoom?: number }>
+): Record<string, readonly [number, number]> => {
+  const out: Record<string, [number, number]> = {}
+  for (const l of layers) {
+    if (typeof l.source !== "string") continue
+    const lo = l.minzoom ?? 0
+    const hi = l.maxzoom ?? 24
+    const r = out[l.source]
+    out[l.source] = r ? [Math.min(r[0], lo), Math.max(r[1], hi)] : [lo, hi]
+  }
+  return out
 }
 
 /** A layer the gpu compiler refused under `strict`. */

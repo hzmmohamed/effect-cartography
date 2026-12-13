@@ -8,6 +8,11 @@
  * The columns stay on the host too: picking reads positions and attributes
  * from them, and a restyle that keeps the attribute layout re-uploads them
  * without touching the features again.
+ *
+ * `Columns` is plain data (typed arrays, arrays and maps), so another
+ * producer can fill it: `Worker.ts` builds the typed arrays in a Web Worker
+ * with this same function and the host adds `ids`, `index` and `rows`.
+ * `ColumnPlan` is the part of a layer plan a build reads.
  */
 import type { Geometry } from "../Runtime.ts"
 import * as Closure from "./Closure.ts"
@@ -45,11 +50,26 @@ export interface Row {
   readonly properties: unknown
 }
 
-export const build = (plan: Lowered, dict: Dictionary, rows: ReadonlyArray<Row>): Columns => {
+/** What a column build reads from a layer plan. */
+export type ColumnPlan = Pick<Lowered, "kind" | "idField" | "upload" | "attributes">
+
+export const build = (plan: ColumnPlan, dict: Dictionary, rows: ReadonlyArray<Row>): Columns => buildIndexed(plan, dict, rows).columns
+
+/** `build`, also saying which input rows were kept (by the upload filter), in order. */
+export const buildIndexed = (
+  plan: ColumnPlan,
+  dict: Dictionary,
+  rows: ReadonlyArray<Row>
+): { readonly columns: Columns; readonly kept: Uint32Array } => {
   const keep = plan.upload ? Closure.compile(plan.upload) : undefined
   const attrFns = plan.attributes.map((a) => Closure.compile(a.node))
   const kept: Array<Row> = []
-  for (const r of rows) if (!keep || keep(r.properties as Closure.Properties)) kept.push(r)
+  const keptAt: Array<number> = []
+  for (let r = 0; r < rows.length; r++) {
+    if (keep && !keep(rows[r]!.properties as Closure.Properties)) continue
+    kept.push(rows[r]!)
+    keptAt.push(r)
+  }
   const features = kept.length
 
   // attributes, per feature
@@ -141,5 +161,5 @@ export const build = (plan: Lowered, dict: Dictionary, rows: ReadonlyArray<Row>)
       vertex.set(a.name, { size, data })
     }
   })
-  return { features, count, origin, vertex, attrs, points, featureOf, ids, index, rows: kept }
+  return { columns: { features, count, origin, vertex, attrs, points, featureOf, ids, index, rows: kept }, kept: Uint32Array.from(keptAt) }
 }
