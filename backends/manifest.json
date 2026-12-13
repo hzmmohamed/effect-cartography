@@ -1,0 +1,47 @@
+{
+  "version": "1178e69490d0ca11",
+  "generatedAt": "2026-12-09T14:36:22.576Z",
+  "ms": 1043,
+  "files": [
+    {
+      "file": "stops-10000.prestyled.pmtiles",
+      "bytes": 231670,
+      "tiles": 168
+    },
+    {
+      "file": "stops-10000.fgb",
+      "bytes": 1977016,
+      "features": 10000
+    },
+    {
+      "file": "routes-10000.prestyled.pmtiles",
+      "bytes": 34817,
+      "tiles": 163
+    },
+    {
+      "file": "routes-10000.fgb",
+      "bytes": 9720,
+      "features": 12
+    },
+    {
+      "file": "stops-50000.prestyled.pmtiles",
+      "bytes": 832858,
+      "tiles": 166
+    },
+    {
+      "file": "stops-50000.fgb",
+      "bytes": 9998368,
+      "features": 50000
+    },
+    {
+      "file": "routes-50000.prestyled.pmtiles",
+      "bytes": 34111,
+      "tiles": 158
+    },
+    {
+      "file": "routes-50000.fgb",
+      "bytes": 9720,
+      "features": 12
+    }
+  ]
+}

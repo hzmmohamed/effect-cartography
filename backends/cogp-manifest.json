@@ -1,0 +1,29 @@
+{
+  "version": "1178e69490d0ca11",
+  "tag": "1178e694",
+  "cogp": "2.2.2",
+  "generatedAt": "2026-12-13T10:51:47.276Z",
+  "ms": 8618,
+  "files": [
+    {
+      "file": "stops-10000.cogp.parquet",
+      "bytes": 546427,
+      "features": 10000
+    },
+    {
+      "file": "routes-10000.cogp.parquet",
+      "bytes": 43927,
+      "features": 12
+    },
+    {
+      "file": "stops-50000.cogp.parquet",
+      "bytes": 2626783,
+      "features": 50000
+    },
+    {
+      "file": "routes-50000.cogp.parquet",
+      "bytes": 43981,
+      "features": 12
+    }
+  ]
+}
