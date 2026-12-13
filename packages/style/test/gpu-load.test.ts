@@ -151,7 +151,7 @@ const lineRatio = Derivation.named(wlines, "ratio", {
 const workerStyle = Style.make(
   Layer.circle("w-dots", things, (t) => ({
     radius: Expr.add(Expr.clamp(ratio, 0, 4), Expr.interpolate(Expr.zoom, [[10, 1], [16, 4]])),
-    color: Expr.match(t.s, { x: "#ff0000", y: Expr.theme("accent") }, Expr.theme("ink")),
+    color: Expr.matchOr(t.s as Expr.Expr<string, "feature:wthings">, { x: "#ff0000", y: Expr.theme("accent") }, Expr.theme("ink")),
     strokeWidth: Expr.when(Expr.gt(t.b, 3), 2, 0.5),
     visibleWhen: Expr.all(Expr.gt(t.b, -5), Expr.any(Expr.isNull(Expr.state(selectedRoute)), Expr.eq(t.s, Expr.state(selectedRoute))))
   })),

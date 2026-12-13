@@ -8,7 +8,10 @@
 //
 //   ?quick                      5k stops only
 //   ?counts=50000,200000        stop counts (default)
-//   ?modes=maplibre,gpu,gpu-instanced
+//   ?modes=maplibre,gpu-baseline,gpu,gpu-instanced
+//                               gpu-baseline: the gpu target with columns on the main thread and the
+//                               stops handed to MapLibre at once (the load path before the worker and
+//                               the deferral); load only
 //   ?auto                       start without the button (headless runs)
 //   ?fade=default               keep MapLibre's 300 ms label fade (default: off, fadeDuration 0, noted in the results)
 import type { Driver, Timing } from "./driver.ts"
@@ -16,8 +19,9 @@ import { routeFor } from "./driver.ts"
 
 const q = new URLSearchParams(location.search)
 const counts = q.has("quick") ? [5_000] : (q.get("counts") ?? "50000,200000").split(",").map(Number)
-const allModes = [
+const allModes: ReadonlyArray<{ readonly id: string; readonly query: string; readonly loadOnly?: boolean }> = [
   { id: "maplibre", query: "target=maplibre" },
+  { id: "gpu-baseline", query: "target=gpu&instanced=off&worker=off&defer=off", loadOnly: true },
   { id: "gpu", query: "target=gpu&instanced=off" },
   { id: "gpu-instanced", query: "target=gpu&instanced=on" }
 ]
@@ -117,7 +121,10 @@ const run = async () => {
         continue
       }
       push("load", "to idle", [loaded.ms], [loaded])
+      const parts = gpu.driver.breakdown()
+      if (parts) rows[rows.length - 1] = { ...rows[rows.length - 1], breakdown: parts }
       layers[key] = gpu.driver.live.gpu?.stats ?? null
+      if (mode.loadOnly) continue
       for (const [name, scenario] of scenarios) {
         say(`${mode.id} · ${n.toLocaleString()} stops · ${name}`)
         try {

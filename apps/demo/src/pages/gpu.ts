@@ -10,7 +10,7 @@ import * as Option from "effect/Option"
 import { routeIds } from "../data.ts"
 import type { ThemeName } from "../examples/palettes.ts"
 import driverSrc from "../gpu/driver.ts?raw"
-import { type Config, create, type Driver, type Instancing, type Renderer, type Timing } from "../gpu/driver.ts"
+import { type Config, create, type Driver, type Instancing, type LoadBreakdown, type Renderer, type Timing } from "../gpu/driver.ts"
 import { runProbe } from "../gpu/probe.ts"
 import { files, h, ms } from "../ui/dom.ts"
 import pageSrc from "./gpu.ts?raw"
@@ -20,6 +20,8 @@ const initial: Config = {
   target: q.get("target") === "maplibre" ? "maplibre" : "gpu",
   instanced: (["auto", "on", "off"] as const).find((x) => x === q.get("instanced")) ?? "auto",
   n: Number(q.get("n") ?? 50_000),
+  worker: q.get("worker") !== "off",
+  defer: q.get("defer") !== "off",
   // the remote runner's benchmarks only (`?fade=0`); interactive use keeps MapLibre's label fade
   ...(q.has("fade") ? { fadeDuration: Number(q.get("fade")) } : {})
 }
@@ -41,6 +43,28 @@ export const gpuPage = () => {
   const decisions = h("tbody")
   const bindings = h("div")
   const stats = h("p", { class: "muted" })
+  const breakdown = h("tbody")
+  let lastLoad: Timing | undefined
+  /** The last load, split by where its main-thread time went. */
+  const showBreakdown = () => {
+    const b: LoadBreakdown | undefined = driver?.breakdown()
+    if (!b || !lastLoad) {
+      breakdown.replaceChildren(h("tr", {}, h("td", { colspan: "2" }, driver?.config.target === "maplibre" ? "MapLibre target: everything goes through MapLibre's setData." : "Loading…")))
+      return
+    }
+    const row = (k: string, v: string | Node) => h("tr", {}, h("th", {}, k), h("td", {}, v))
+    breakdown.replaceChildren(
+      row("time to idle", `${ms(lastLoad.ms)} ms`),
+      row("columns, main thread", `${ms(b.columnsMs)} ms`),
+      row("columns, worker", b.workerMs ? `${ms(b.workerMs)} ms (off the main thread)` : "– (main thread)"),
+      row("WebGL upload", `${ms(b.uploadMs)} ms`),
+      row("MapLibre data hand-off", b.handoffMs !== undefined
+        ? `${ms(b.handoffMs)} ms (stops, for the labels)`
+        : b.waiting.length ? `none yet: ${b.waiting.join(", ")} wait for the labels' zoom range (z14+)` : "none"),
+      row("longest main-thread task", lastLoad.longTasks ? `${ms(lastLoad.longestMs)} ms (${lastLoad.longTasks} over 50 ms)` : "none over 50 ms"),
+      row("where columns were built", h("span", {}, b.where.join("; ")))
+    )
+  }
   const shaders = h("div")
 
   const note = (label: string, t: Timing) => {
@@ -80,6 +104,7 @@ export const gpuPage = () => {
 
   const start = (next: Config) => {
     driver?.dispose()
+    lastLoad = undefined
     config = next
     theme = "light"
     themeBtn.textContent = "Dark theme"
@@ -107,10 +132,15 @@ export const gpuPage = () => {
     const loaded = d.ready.then(() => d.load())
     window.__gpu = { loaded, driver: d, probe: runProbe }
     void loaded.then((t) => {
-      note(`load ${config.n.toLocaleString()} stops (${config.target}${config.target === "gpu" ? `, instancing ${config.instanced}` : ""})`, t)
+      lastLoad = t
+      note(`load ${config.n.toLocaleString()} stops (${config.target}${config.target === "gpu" ? `, instancing ${config.instanced}, columns ${config.worker ? "in a worker" : "on the main thread"}, MapLibre data ${config.defer ? "deferred" : "at once"}` : ""})`, t)
       report()
+      showBreakdown()
     })
+    // the labels' hand-off happens when the camera reaches z14: show it when it has
+    d.map.on("zoomend", () => setTimeout(showBreakdown, 0))
     report()
+    showBreakdown()
   }
 
   const targetSel = h("select", {
@@ -155,6 +185,16 @@ export const gpuPage = () => {
       void driver?.select(id).then((t) => note(`select ${id}`, t))
     }
   }, "Select a random stop")
+  const workerSel = h("select", {
+    "aria-label": "columns",
+    onchange: (e) => start({ ...config, worker: (e.target as HTMLSelectElement).value === "worker" })
+  }, h("option", { value: "worker" }, "columns: worker"), h("option", { value: "main" }, "columns: main thread"))
+  const deferSel = h("select", {
+    "aria-label": "MapLibre data",
+    onchange: (e) => start({ ...config, defer: (e.target as HTMLSelectElement).value === "defer" })
+  }, h("option", { value: "defer" }, "MapLibre data: from z14"), h("option", { value: "eager" }, "MapLibre data: at once"))
+  workerSel.value = initial.worker === false ? "main" : "worker"
+  deferSel.value = initial.defer === false ? "eager" : "defer"
   targetSel.value = initial.target
   instSel.value = initial.instanced
   nSel.value = String(initial.n)
@@ -166,11 +206,17 @@ export const gpuPage = () => {
         " compiles the circle and line layers to WebGL2 programs, each subtree bound at the rate its dependency tier changes: feature fields become vertex attributes (evaluated once per feature on the CPU, uploaded once), theme tokens and colour maths become uniforms, app state becomes uniforms, zoom is a uniform, hover and selection are one texel per stop. ",
         "MapLibre keeps the background, the labels, the camera and the gestures; the shaders are custom layers at their place in the layer order. ",
         "A route filter or a theme switch is then a uniform and the next frame, at any number of stops.")),
-    h("div", { class: "controls" }, targetSel, instSel, nSel, routeSel, themeBtn, randomBtn, hover),
+    h("div", { class: "controls" }, targetSel, instSel, nSel, workerSel, deferSel, routeSel, themeBtn, randomBtn, hover),
     mapEl,
     h("h3", {}, "Time to idle, per action"),
     h("p", { class: "muted" }, "Measured here, in this browser. The label fade is MapLibre's default (300 ms): the labels stay in MapLibre and read the route filter too, so a filter waits for their fade before the map is idle, even below z14 where they are hidden. The benchmarks run with the fade off and say so."),
     log,
+    h("h3", {}, "The last load, part by part"),
+    h("p", { class: "muted" },
+      "On the gpu target the stops' columns are built in a Web Worker (packed to typed arrays here, built there, transferred back), and MapLibre gets the stops only when its one layer that reads them, the labels, can draw: from z14. ",
+      "Below that a load never serialises 200k stops for MapLibre's worker. Zooming in past z14 hands them over once, only the fields the labels read; that hand-off is the one long task left, and it shows here when it happens. ",
+      "The two selects above switch each part back to compare."),
+    h("table", { class: "breakdown" }, breakdown),
     stats,
     h("h3", {}, "Where each layer is drawn"),
     h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "layer"), h("th", {}, "type"), h("th", {}, "drawn by"), h("th", {}, "why"))), decisions),

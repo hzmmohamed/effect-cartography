@@ -2,7 +2,7 @@
 // target, with every action timed to `idle`. The GPU tab, the headless
 // benchmark and the remote runner all drive this, so they measure the same code.
 import { Gpu as GpuPick, Maplibre, PickService } from "@stagemap/pick"
-import { Compile, Runtime, Target } from "@stagemap/style"
+import { Compile, Gpu, Runtime, Target } from "@stagemap/style"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as maplibregl from "maplibre-gl"
@@ -25,6 +25,26 @@ export interface Config {
    * the data layers' own cost. Interactive pages leave it unset.
    */
   readonly fadeDuration?: number
+  /** gpu target: build columns in a Web Worker (default) or on the main thread. */
+  readonly worker?: boolean
+  /** gpu target: hand the stops to MapLibre only from the labels' minzoom (default) or at once. */
+  readonly defer?: boolean
+}
+
+/** Where a load's main-thread time went, in ms. */
+export interface LoadBreakdown {
+  /** Columns on the main thread: the whole build, or (worker) packing plus assembling the reply. */
+  readonly columnsMs: number
+  /** Columns in the worker (not main thread); 0 without one. */
+  readonly workerMs: number
+  /** Handing the columns to WebGL. */
+  readonly uploadMs: number
+  /** MapLibre's copy of the data (serialised for its worker); `undefined`: not handed over yet. */
+  readonly handoffMs: number | undefined
+  /** Sources whose MapLibre copy waits for its layers' zoom range. */
+  readonly waiting: ReadonlyArray<string>
+  /** Per layer: where its columns were built, and why not in the worker. */
+  readonly where: ReadonlyArray<string>
 }
 
 export interface Timing {
@@ -47,8 +67,10 @@ export const compile = (c: Pick<Config, "target" | "instanced">, theme: ThemeNam
 
 // Long tasks, observed for the whole page; each action reads the ones that started during it.
 const tasks: Array<PerformanceEntry> = []
+let observer: PerformanceObserver | undefined
 try {
-  new PerformanceObserver((list) => tasks.push(...list.getEntries())).observe({ type: "longtask", buffered: false })
+  observer = new PerformanceObserver((list) => tasks.push(...list.getEntries()))
+  observer.observe({ type: "longtask", buffered: false })
 } catch { /* not supported */ }
 
 export interface Driver {
@@ -75,6 +97,8 @@ export interface Driver {
   pose(): Promise<void>
   /** Pixels that differ from the most common colour in the next frame: 0 means nothing was drawn. */
   drawn(): Promise<number>
+  /** The last load's breakdown, from the gpu layers' stats; `undefined` on the MapLibre target. */
+  breakdown(): LoadBreakdown | undefined
   dispose(): void
 }
 
@@ -94,7 +118,14 @@ export const create = (container: HTMLElement, config: Config): Driver => {
     zoom: 12,
     canvasContextAttributes: { antialias: false }
   })
-  const live = Runtime.attach(map as unknown as Runtime.MapLike, current)
+  const gpu = config.target === "gpu"
+  const worker = gpu && config.worker !== false
+    ? new Worker(new URL("./columns.worker.ts", import.meta.url), { type: "module" })
+    : undefined
+  const live = Runtime.attach(map as unknown as Runtime.MapLike, current, {
+    columns: worker && Gpu.Worker.client(worker),
+    deferMaplibreData: config.defer !== false
+  })
   const ready = new Promise<void>((resolve) => map.once("load", () => resolve()))
 
   const service = Effect.runSync(
@@ -115,15 +146,28 @@ export const create = (container: HTMLElement, config: Config): Driver => {
         resolve()
       })
     })
-  const timed = async (act: () => void): Promise<Timing> => {
+  const timed = async (act: () => void, label?: string): Promise<Timing> => {
     await ready
+    // start in a task of our own, so the long-task count is this action's, not the caller's
+    await new Promise((r) => setTimeout(r, 0))
     const done = idle()
+    if (label) performance.mark(`${label}:start`) // trace windows (scripts/profile-gpu-load.ts)
     const t0 = performance.now()
     act()
     map.triggerRepaint()
     await done
+    // columns still in the worker: the map went idle on the old ones; wait for the upload and its frame
+    if (live.gpu?.building) {
+      await live.gpu.settled()
+      const again = idle()
+      map.triggerRepaint()
+      await again
+    }
     const ms = performance.now() - t0
-    const mine = tasks.filter((e) => e.startTime >= t0 - 1)
+    if (label) performance.mark(`${label}:end`)
+    tasks.push(...(observer?.takeRecords() ?? [])) // entries not delivered to the callback yet
+    // tasks that overlap the action (the one that ran it started before t0)
+    const mine = tasks.filter((e) => e.startTime + e.duration >= t0)
     return { ms, longTasks: mine.length, longestMs: mine.reduce((m, e) => Math.max(m, e.duration), 0) }
   }
   const restyle = () => {
@@ -153,7 +197,7 @@ export const create = (container: HTMLElement, config: Config): Driver => {
       timed(() => {
         live.setDataUnchecked(routes, net.routes)
         live.setDataUnchecked(stops, net.stops)
-      }),
+      }, "stagemap-load"),
     filter: (r) =>
       timed(() => {
         route = r
@@ -231,7 +275,25 @@ export const create = (container: HTMLElement, config: Config): Driver => {
         }
         map.triggerRepaint()
       }),
-    dispose: () => map.remove()
+    breakdown: () => {
+      const g = live.gpu
+      if (!g) return undefined
+      const ups = g.stats.uploads
+      const sum = (f: (u: Gpu.Upload) => number | undefined) => ups.reduce((a, u) => a + (f(u) ?? 0), 0)
+      const handoffs = g.maplibre.handoffs
+      return {
+        columnsMs: sum((u) => u.buildMs),
+        workerMs: sum((u) => u.workerMs),
+        uploadMs: sum((u) => u.uploadMs),
+        handoffMs: handoffs.length ? handoffs.reduce((a, h) => a + h.ms, 0) : undefined,
+        waiting: g.maplibre.waiting,
+        where: ups.map((u) => `${u.layer}: ${u.where}${u.reason ? ` (${u.reason})` : ""}`)
+      }
+    },
+    dispose: () => {
+      worker?.terminate()
+      map.remove()
+    }
   }
 }
 

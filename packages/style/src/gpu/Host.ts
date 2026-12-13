@@ -119,6 +119,8 @@ export interface Host {
   readonly stats: Stats
   /** Resolves once no column build is in flight (worker builds land and are uploaded first). */
   settled(): Promise<void>
+  /** Column builds in flight in the worker. */
+  readonly building: number
 }
 
 export interface Options {
@@ -254,8 +256,7 @@ export const make = (
           workerMs: t.workerMs,
           assembleMs: t.assembleMs
         })
-        upload(slot)
-        repaint()
+        repaint() // uploaded by the next frame, a task of its own
       },
       (e) => {
         if (slot.build !== ticket || slots.get(id) !== slot) return
@@ -485,6 +486,9 @@ export const make = (
     layers: views,
     get stats() {
       return { uploads: [...uploads.values()], programs: { ...programs }, instanced: { ...instanced } }
+    },
+    get building() {
+      return inFlight.size
     },
     settled: async () => {
       while (inFlight.size) await Promise.allSettled([...inFlight])

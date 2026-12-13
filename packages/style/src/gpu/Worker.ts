@@ -21,7 +21,8 @@
  * start per feature, and each field the plan reads as one column (numbers as
  * a `Float64Array`, strings as one concatenated string with end offsets,
  * anything else as a plain array). Packing is a few milliseconds of main
- * thread at 200k features; posting the features as objects would be a
+ * thread at 200k features, run in slices of about 8 ms so no task is long;
+ * posting the features as objects would be a
  * structured clone of every one of them, which costs about as much as
  * building the columns (`docs/ideas.md`). The worker unpacks into rows and
  * runs the very same `Columns.buildIndexed`, so its output is the main-thread
@@ -161,7 +162,53 @@ export const toWire = (plan: Columns.ColumnPlan): { readonly plan: WirePlan } | 
   }
 }
 
-const packField = (rows: ReadonlyArray<Columns.Row>, field: string): FieldColumn => {
+/**
+ * The long loops below are generators that pause every `STRIDE` features, so
+ * the same code runs straight through (`drain`, in the worker and in tests)
+ * or in slices on the main thread (`slices`: hands the thread back whenever a
+ * slice has run for `budgetMs`), so packing 200k features is several short
+ * tasks instead of one long one.
+ */
+type Steps<A> = Generator<void, A, void>
+const STRIDE = 2048
+
+/** Run a step generator to the end, now. */
+export const drain = <A>(g: Steps<A>): A => {
+  for (;;) {
+    const r = g.next()
+    if (r.done) return r.value
+  }
+}
+
+/** The next macrotask, without `setTimeout`'s 4 ms clamp. */
+const nextTask = (): Promise<void> =>
+  typeof MessageChannel === "function"
+    ? new Promise((resolve) => {
+      const c = new MessageChannel()
+      c.port1.onmessage = () => {
+        c.port1.close()
+        resolve()
+      }
+      c.port2.postMessage(null)
+    })
+    : new Promise((resolve) => setTimeout(resolve, 0))
+
+/** Run a step generator in slices of about `budgetMs`, yielding the thread between them; also says how long it ran. */
+export const slices = async <A>(g: Steps<A>, budgetMs = 8): Promise<{ readonly value: A; readonly busyMs: number }> => {
+  let busyMs = 0
+  for (;;) {
+    const t0 = performance.now()
+    for (;;) {
+      const r = g.next()
+      if (r.done) return { value: r.value, busyMs: busyMs + performance.now() - t0 }
+      if (performance.now() - t0 >= budgetMs) break
+    }
+    busyMs += performance.now() - t0
+    await nextTask()
+  }
+}
+
+function* packField(rows: ReadonlyArray<Columns.Row>, field: string): Steps<FieldColumn> {
   const n = rows.length
   let nums = true
   let strs = true
@@ -173,6 +220,7 @@ const packField = (rows: ReadonlyArray<Columns.Row>, field: string): FieldColumn
     else if (typeof v === "string") nums = false
     else nums = strs = false
     if (!nums && !strs) break
+    if (i % STRIDE === STRIDE - 1) yield
   }
   const missing = gaps ? new Uint8Array(n) : undefined
   const gap = (i: number, v: unknown) => {
@@ -185,6 +233,7 @@ const packField = (rows: ReadonlyArray<Columns.Row>, field: string): FieldColumn
       const v = (rows[i]!.properties as Record<string, unknown>)[field]
       if (typeof v === "number") data[i] = v
       else gap(i, v)
+      if (i % STRIDE === STRIDE - 1) yield
     }
     return { kind: "num", data, missing }
   }
@@ -202,16 +251,21 @@ const packField = (rows: ReadonlyArray<Columns.Row>, field: string): FieldColumn
         gap(i, v)
       }
       ends[i] = at
+      if (i % STRIDE === STRIDE - 1) yield
     }
+    yield
     return { kind: "str", text: parts.join(""), ends, missing }
   }
   const values = new Array<unknown>(n)
-  for (let i = 0; i < n; i++) values[i] = (rows[i]!.properties as Record<string, unknown>)[field]
+  for (let i = 0; i < n; i++) {
+    values[i] = (rows[i]!.properties as Record<string, unknown>)[field]
+    if (i % STRIDE === STRIDE - 1) yield
+  }
   return { kind: "any", values }
 }
 
-/** Features → typed columns of what the plan reads, ready to transfer. */
-export const pack = (fields: ReadonlyArray<string>, rows: ReadonlyArray<Columns.Row>): Packed => {
+/** `pack`, as steps. */
+export function* packSteps(fields: ReadonlyArray<string>, rows: ReadonlyArray<Columns.Row>): Steps<Packed> {
   const n = rows.length
   const types = new Uint8Array(n)
   const starts = new Uint32Array(n + 1)
@@ -226,6 +280,7 @@ export const pack = (fields: ReadonlyArray<string>, rows: ReadonlyArray<Columns.
       types[i] = LINE
       pairs += g.coordinates.length
     }
+    if (i % STRIDE === STRIDE - 1) yield
   }
   starts[n] = pairs
   const coords = new Float64Array(pairs * 2)
@@ -241,9 +296,15 @@ export const pack = (fields: ReadonlyArray<string>, rows: ReadonlyArray<Columns.
         coords[k++] = c[1]
       }
     }
+    if (i % STRIDE === STRIDE - 1) yield
   }
-  return { n, types, starts, coords, fields: Object.fromEntries(fields.map((f) => [f, packField(rows, f)])) }
+  const packed: Record<string, FieldColumn> = {}
+  for (const f of fields) packed[f] = yield* packField(rows, f)
+  return { n, types, starts, coords, fields: packed }
 }
+
+/** Features → typed columns of what the plan reads, ready to transfer. */
+export const pack = (fields: ReadonlyArray<string>, rows: ReadonlyArray<Columns.Row>): Packed => drain(packSteps(fields, rows))
 
 /** The buffers of a message, each once (transferring one buffer twice throws). */
 export const transferables = (xs: ReadonlyArray<ArrayBufferView | undefined>): Array<ArrayBuffer> => [
@@ -409,19 +470,20 @@ export const client = (worker: WorkerLike): Client => {
     build: (plan, dict, rows) => {
       const t0 = performance.now()
       const id = next++
-      const packed = pack(plan.fields, rows)
-      const req: Request = { id, plan, dictionary: [...dict.codes], packed }
       const reply = new Promise<Response>((resolve) => waiting.set(id, resolve))
-      worker.postMessage(req, packedBuffers(packed))
-      const packMs = performance.now() - t0
-      return reply.then((r) => {
-        if (!r.ok) throw new Error(r.error)
+      const dictionary = [...dict.codes] // as of this call: the build a main-thread build here would have made
+      return slices(packSteps(plan.fields, rows)).then(async ({ value: packed, busyMs }) => {
         const t1 = performance.now()
-        const columns = assemble(r.columns, plan.idField, rows)
+        const req: Request = { id, plan, dictionary, packed }
+        worker.postMessage(req, packedBuffers(packed))
+        const packMs = busyMs + performance.now() - t1
+        const r = await reply
+        if (!r.ok) throw new Error(r.error)
+        const { value: columns, busyMs: assembleMs } = await slices(assembleSteps(r.columns, plan.idField, rows))
         return {
           columns,
           dictionary: new Dictionary(r.columns.dictionary),
-          timing: { packMs, workerMs: r.workerMs, assembleMs: performance.now() - t1, wallMs: performance.now() - t0 }
+          timing: { packMs, workerMs: r.workerMs, assembleMs, wallMs: performance.now() - t0 }
         }
       })
     },
@@ -430,7 +492,11 @@ export const client = (worker: WorkerLike): Client => {
 }
 
 /** The worker's arrays plus `ids`, `index` and `rows` from the host's features. */
-export const assemble = (w: WireColumns, idField: string, rows: ReadonlyArray<Columns.Row>): Columns.Columns => {
+export const assemble = (w: WireColumns, idField: string, rows: ReadonlyArray<Columns.Row>): Columns.Columns =>
+  drain(assembleSteps(w, idField, rows))
+
+/** `assemble`, as steps. */
+export function* assembleSteps(w: WireColumns, idField: string, rows: ReadonlyArray<Columns.Row>): Steps<Columns.Columns> {
   const kept = new Array<Columns.Row>(w.features)
   const ids = new Array<string | number>(w.features)
   const index = new Map<string | number, number>()
@@ -440,6 +506,7 @@ export const assemble = (w: WireColumns, idField: string, rows: ReadonlyArray<Co
     const id = (r.properties as Record<string, unknown>)[idField] as string | number
     ids[i] = id
     index.set(id, i)
+    if (i % STRIDE === STRIDE - 1) yield
   }
   return {
     features: w.features,

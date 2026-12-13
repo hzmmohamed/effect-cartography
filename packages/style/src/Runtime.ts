@@ -131,6 +131,8 @@ export interface GpuLive {
   readonly stats: Host.Stats
   /** Resolves once no column build is in flight (worker builds land and are uploaded first). */
   settled(): Promise<void>
+  /** Column builds in flight in the worker. */
+  readonly building: number
   /** MapLibre's side of the data: the last hand-off per source, and the sources waiting for their zoom range. */
   readonly maplibre: { readonly handoffs: ReadonlyArray<Handoff>; readonly waiting: ReadonlyArray<string> }
 }
@@ -386,6 +388,7 @@ export const attach = (map: MapLike, initial: Compiled, options: AttachOptions =
         layers: () => h.layers(),
         stats: h.stats,
         settled: () => h.settled(),
+        building: h.building,
         maplibre: { handoffs: [...handoffs.values()], waiting: [...waiting.keys()] }
       }
     },
