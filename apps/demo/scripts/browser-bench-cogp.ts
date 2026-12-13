@@ -8,7 +8,12 @@
  *
  * Benchmark maps use `fadeDuration: 0` (idle isn't held by the label fade).
  *
- *   node scripts/browser-bench-cogp.ts [--quick]   → ../../experiments/cogp/out/browser.json (capped at 5 minutes)
+ *   node scripts/browser-bench-cogp.ts [--quick] [--cases=50000:14,…] [--primaries=cogp,…] [--out=name.json]
+ *     → ../../experiments/cogp/out/browser.json (capped at 5 minutes)
+ *
+ * On this machine the dev server stalled (page and server unresponsive for > 30 s)
+ * after several 50k loads in one process, with or without COGP in the list; run
+ * one case per process (experiments/cogp/run-browser.sh) to keep rows independent.
  */
 import { mkdirSync, writeFileSync } from "node:fs"
 import { chromium } from "playwright-core"
@@ -45,12 +50,23 @@ try {
   await within(page.waitForFunction(() => (window as any).__benchRows, null, { timeout: 60_000 }), 61_000, "page ready")
   log("warm-up load")
   await within(page.evaluate(() => (window as any).__benchRows.warmUp()), 30_000, "warm-up")
-  const cases = quick ? [{ stops: 10_000, zoom: 14 }] : [{ stops: 10_000, zoom: 12 }, { stops: 10_000, zoom: 14 }, { stops: 50_000, zoom: 12 }, { stops: 50_000, zoom: 14 }]
-  const primaries = ["pmtiles", "flatgeobuf", "cogp", "live"]
+  const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3)
+  const cases = arg("cases")?.split(",").map((c) => ({ stops: +c.split(":")[0]!, zoom: +c.split(":")[1]! })) ??
+    (quick ? [{ stops: 10_000, zoom: 14 }] : [{ stops: 10_000, zoom: 12 }, { stops: 10_000, zoom: 14 }, { stops: 50_000, zoom: 12 }, { stops: 50_000, zoom: 14 }])
+  const primaries = arg("primaries")?.split(",") ?? ["pmtiles", "flatgeobuf", "cogp", "live"]
   for (const { stops, zoom } of cases) {
     for (const primary of primaries) {
       if (Date.now() > deadline) throw new Error("5-minute cap reached")
-      await within(page.evaluate(([p, s]) => (window as any).__benchRows.prepare(p, s), [primary, stops] as const), 30_000, "prepare")
+      try {
+        await within(page.evaluate(([p, s]) => (window as any).__benchRows.prepare(p, s), [primary, stops] as const), 30_000, "prepare")
+      } catch (e) {
+        // a step that hangs fails its rows, not the run: start again from a fresh page
+        log(`${primary} · ${stops}: prepare failed (${String(e)}); reloading the page`)
+        for (const phase of ["cold", "warm"]) rows.push({ primary, stops, zoom, phase, error: String(e) })
+        await within(page.reload(), 60_000, "reload")
+        await within(page.waitForFunction(() => (window as any).__benchRows, null, { timeout: 60_000 }), 61_000, "page ready")
+        continue
+      }
       for (const phase of ["cold", "warm"] as const) {
         const before = await taskSeconds()
         const row = await within(
@@ -80,4 +96,5 @@ console.table(rows.map((r: any) => ({
 })))
 const out = new URL("../../../experiments/cogp/out/", import.meta.url)
 mkdirSync(out, { recursive: true })
-writeFileSync(new URL(quick ? "browser-quick.json" : "browser.json", out), JSON.stringify({ generatedAt: new Date().toISOString(), fadeDuration: 0, rows }, null, 2))
+const name = process.argv.find((a) => a.startsWith("--out="))?.slice(6) ?? (quick ? "browser-quick.json" : "browser.json")
+writeFileSync(new URL(name, out), JSON.stringify({ generatedAt: new Date().toISOString(), fadeDuration: 0, rows }, null, 2))

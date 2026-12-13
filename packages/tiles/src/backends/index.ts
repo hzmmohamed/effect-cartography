@@ -2,6 +2,7 @@
 export * as Backend from "./Backend.ts"
 export * as Cogp from "./Cogp.ts"
 export * as CogpAccess from "./CogpAccess.ts"
+export * as CogpGpu from "./CogpGpu.ts"
 export * as CogpSchema from "./CogpSchema.ts"
 export * as Compose from "./Compose.ts"
 export * as FlatGeobuf from "./FlatGeobuf.ts"
