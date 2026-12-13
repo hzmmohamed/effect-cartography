@@ -24,6 +24,7 @@
     "typegpu:serve": "node typegpu/serve-remote.ts"
   },
   "dependencies": {
+    "@cogp/reader": "2.1.4",
     "@stagemap/pick": "workspace:*",
     "@stagemap/style": "workspace:*",
     "@stagemap/tiles": "workspace:*",
@@ -33,9 +34,12 @@
     "typegpu": "0.12.12"
   },
   "devDependencies": {
+    "@mapbox/vector-tile": "3.0.0",
     "@maplibre/maplibre-gl-style-spec": "27.2.0",
     "@types/node": "^24.19.4",
     "@webgpu/types": "^0.1.74",
+    "apache-arrow": "21.1.0",
+    "pbf": "5.2.1",
     "playwright-core": "1.65.2",
     "typescript": "7.0.2",
     "unplugin-typegpu": "0.12.9",
