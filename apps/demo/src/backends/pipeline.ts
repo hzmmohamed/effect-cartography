@@ -4,6 +4,7 @@ import { Backend, Compose, FlatGeobuf, PMTiles, type TileCache, type TileService
 import { plans } from "../split/catalog.ts"
 import { clusters } from "../split/style.ts"
 import { fgbUrl, pmtilesUrl, tilejsonUrl, version } from "./assets.ts"
+import { cogp } from "./cogp.ts"
 
 /** The live tile server (Server.handler under /tiles): every tier, cut per request. The fallback. */
 export const live = () => Backend.tileServer("/tiles", { name: "live tile server", version })
@@ -13,6 +14,8 @@ export const primaries = {
   pmtiles: () => PMTiles.make({ name: "PMTiles", tier: "prestyled", version, url: pmtilesUrl }),
   /** A static file of raw features, tiled in the page: every tier. */
   flatgeobuf: () => FlatGeobuf.make({ name: "FlatGeobuf", url: fgbUrl, plans, clusters: [clusters.spec], version, mergeGap: 16_384 }),
+  /** A static columnar file with levels of detail, read as the style asks (columns, rows, level), tiled in the page: every tier. */
+  cogp: () => cogp(),
   /** Someone else's tile server: the tiles it has, so raw only. */
   xyz: () => Xyz.make({ name: "XYZ (TileJSON)", tilejson: tilejsonUrl }),
   live
