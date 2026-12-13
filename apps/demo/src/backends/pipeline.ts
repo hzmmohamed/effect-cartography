@@ -7,6 +7,8 @@ import { fgbUrl, pmtilesUrl, tilejsonUrl, version } from "./assets.ts"
 import * as Effect from "effect/Effect"
 
 /** The live tile server (Server.handler under /tiles): every tier, cut per request. The fallback. */
+const dev = (import.meta as { env?: { DEV?: boolean } }).env?.DEV ?? true
+
 export const live = () => Backend.tileServer("/tiles", { name: "live tile server", version })
 
 export const primaries = {
@@ -49,8 +51,9 @@ export const tierFor = (primary: Primary): TileService.Tier => (primary === "xyz
 export const pipeline = (choice: Choice, onEvent: (e: Compose.Event) => void) => {
   const primary: Backend.TileBackend<never> = primaries[choice.primary]()
   const resilient = primary.pipe(Compose.withOutage(choice.outage), Compose.withRetry({ times: 2, base: 40 }))
-  // the fallback makes every tier, so the chain does too; when the live server is the primary, the FlatGeobuf file backs it up
-  const chain = resilient.pipe(Compose.withFallback(choice.primary === "live" ? primaries.flatgeobuf() : live()))
+  // the fallback makes every tier, so the chain does too. The live server needs the dev server, so a static
+  // build (GitHub Pages) and the live primary itself fall back to the FlatGeobuf file
+  const chain = resilient.pipe(Compose.withFallback(choice.primary === "live" || !dev ? primaries.flatgeobuf() : live()))
   const shared = chain.pipe(Compose.withDedup)
   const cached: Backend.TileBackend<TileService.Tier, "mvt", TileCache.TileCache> = choice.cache ? shared.pipe(Compose.withCache) : shared
   return cached.pipe(Compose.observe(onEvent))

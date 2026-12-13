@@ -209,7 +209,7 @@ export const backendsPage = () => {
   const root = h("div", { class: "page" },
     h("div", { class: "intro" },
       h("h2", {}, "Backends: any tiling system behind one TileService"),
-      h("p", {}, "The Split page's style, with tiles from a pre-styled PMTiles archive (a static file baked at build time), a FlatGeobuf file tiled in the page, a third-party XYZ server described by TileJSON, or the live tile server. Each is a backend that states its storage, its encoding and the tiers it can make, in its type. The same combinators add retry, fallback to the live server, request sharing and a Cache API cache to any of them.")),
+      h("p", {}, "The Split page's style, with tiles from a pre-styled PMTiles archive (a static file baked at build time), a FlatGeobuf file tiled in the page, a third-party XYZ server described by TileJSON, or the live tile server. Each is a backend that states its storage, its encoding and the tiers it can make, in its type. The same combinators add retry, fallback to the live server (to the FlatGeobuf file on this static build, which has no server), request sharing and a Cache API cache to any of them.")),
     controls,
     h("div", { class: "split-layout" },
       h("div", {}, mapEl, log),

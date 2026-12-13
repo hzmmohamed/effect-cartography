@@ -188,6 +188,20 @@ export const info = (reader: CogpReader): Info => ({
   levelFor: (z) => reader.selectLevel(resolutionAt(z))
 })
 
+/**
+ * The file's size from a one-byte range request's `Content-Range` total. The
+ * reader's own probe trusts `Content-Length`, which is the compressed size when
+ * the host gzips the file (GitHub Pages does, for any extension); range
+ * responses are never compressed, so their total is the real size. Undefined
+ * when the server ignores `Range`: the reader then probes as it would.
+ */
+export const byteLengthByRange = async (url: string, fetchImpl: typeof fetch): Promise<number | undefined> => {
+  const res = await fetchImpl(url, { headers: { range: "bytes=0-0" }, cache: "no-store" })
+  const total = res.status === 206 ? /\/(\d+)\s*$/.exec(res.headers.get("content-range") ?? "")?.[1] : undefined
+  await res.body?.cancel()
+  return total === undefined ? undefined : Number(total)
+}
+
 export const make = (options: Options): TileBackend<Tier> => {
   const name = options.name ?? "cogp"
   const fetchImpl = options.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a))
@@ -195,7 +209,8 @@ export const make = (options: Options): TileBackend<Tier> => {
   const open = (url: string) => {
     let r = readers.get(url)
     if (!r) {
-      readers.set(url, r = CogpReader.open(url, { fetch: fetchImpl }))
+      r = byteLengthByRange(url, fetchImpl).then((byteLength) => CogpReader.open(url, { fetch: fetchImpl, ...(byteLength === undefined ? {} : { byteLength }) }))
+      readers.set(url, r)
       r.catch(() => readers.delete(url))
     }
     return r

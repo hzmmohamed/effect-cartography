@@ -124,6 +124,24 @@ describe("Cogp backend", () => {
     }
   })
 
+  it("reads the file size from a range response, so a host that gzips the file (GitHub Pages) still works", async () => {
+    // a gzipping host: a plain request's Content-Length is the compressed size; range responses are uncompressed
+    const gzipping: typeof fetch = (input, init) => {
+      const range = new Headers(init?.headers).get("range")
+      return init?.method === "HEAD" || !range
+        ? Promise.resolve(new Response(init?.method === "HEAD" ? null : "x", { status: 200, headers: { "content-length": "1234", "content-encoding": "gzip" } }))
+        : fetch(input, init)
+    }
+    const b = Cogp.make({
+      url: () => `${server.base}/stops.cogp.parquet`, plans: CogpAccess.bakedPlans(plans, [clusters.spec]), clusters: [clusters.spec], version: "v",
+      access: CogpAccess.fromStyle(options({ baked: { tag: "t1" } })), fetch: gzipping
+    })
+    const r = { dataset: "3000", source: "stops", tier: "raw" as const, ...at(14) }
+    const [a, l] = await Promise.all([Effect.runPromise(b.getTile(r)), Effect.runPromise(local.getTile(r))])
+    expect(ids(a.bytes)).toEqual(ids(l.bytes))
+    expect(await Cogp.byteLengthByRange(`${server.base}/stops.cogp.parquet`, fetch)).toBe(fixture("stops.cogp.parquet").byteLength)
+  })
+
   it("refuses a file without the client's baked columns (another style version)", async () => {
     const exit = await Effect.runPromiseExit(backend({ baked: { tag: "zz" } }).getTile({ dataset: "3000", source: "stops", tier: "prestyled", ...at(14) }))
     expect(exit._tag).toBe("Failure")
@@ -139,8 +157,8 @@ describe("Cogp backend", () => {
     expect(ids(tile.bytes)).toEqual([])
     expect(reads[0]!.rowGroups.candidates).toBeGreaterThan(1)
     expect(reads[0]!.rowGroups.skipped).toBe(reads[0]!.rowGroups.candidates)
-    // only the file's length and footer: no column data
-    expect(server.log.slice(before).filter((l) => l.includes("rg256") && l.startsWith("GET")).length).toBeLessThanOrEqual(2)
+    // only the file's length (a one-byte range) and footer (trailer, then metadata): no column data
+    expect(server.log.slice(before).filter((l) => l.includes("rg256") && l.startsWith("GET") && !l.endsWith("bytes=0-0")).length).toBeLessThanOrEqual(2)
   })
 })
 
